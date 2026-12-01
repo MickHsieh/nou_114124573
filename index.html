@@ -65,7 +65,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      pointer-events: none; /* 讓空白區域可穿透操作 3D 場景 */
+      pointer-events: none;
     }
 
     .brand-badge {
@@ -127,11 +127,11 @@
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
       max-width: 100%;
       overflow-x: auto;
-      scrollbar-width: none; /* Firefox 隱藏捲軸 */
+      scrollbar-width: none;
     }
 
     .controls-scroll-wrapper::-webkit-scrollbar {
-      display: none; /* Chrome/Safari 隱藏捲軸 */
+      display: none;
     }
 
     .divider {
@@ -171,7 +171,6 @@
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
     }
 
-    /* 手機窄螢幕 RWD 調整 (< 768px)：避免雙排堆疊遮擋中央畫面 */
     @media (max-width: 768px) {
       .top-hud {
         flex-direction: column;
@@ -234,7 +233,8 @@
       cursor: pointer;
     }
 
-    .planet-label:hover {
+    .planet-label:hover,
+    .planet-label.hovered {
       border-color: #38bdf8;
       background: rgba(30, 41, 59, 0.95);
       transform: translate(-50%, -108%) scale(1.06);
@@ -349,7 +349,6 @@
       padding-left: 16px;
     }
 
-    /* 預留網址防呆提示訊息區 */
     .url-notice {
       display: none;
       background: rgba(245, 158, 11, 0.15);
@@ -470,7 +469,6 @@
       }
     }
 
-    /* 離線/CDN 載入失敗友善錯誤畫面 */
     #fallback-error {
       display: none;
       position: fixed;
@@ -989,7 +987,6 @@
         <div class="card-features-title">✨ 核心互動亮點</div>
         <ul class="card-features-list" id="modal-features"></ul>
       </div>
-      <!-- 預留網址尚未設定時的提示框 -->
       <div class="url-notice" id="url-notice">
         🚧 作品即將上線，敬請期待！（您可在星系編輯器填入實際網址）
       </div>
@@ -1248,7 +1245,7 @@
       banner._timer = setTimeout(() => banner.classList.remove("show"), 2600);
     }
 
-    // Web Audio API 程式化太空音效合成器（無需外部音檔）
+    // Web Audio API 程式化太空音效合成器
     const spaceAudio = {
       ctx: null,
       enabled: false,
@@ -1259,7 +1256,6 @@
         if (!AudioCtx) return;
         this.ctx = new AudioCtx();
 
-        // 深空低頻環境氛圍音
         const osc = this.ctx.createOscillator();
         const filter = this.ctx.createBiquadFilter();
         this.droneGain = this.ctx.createGain();
@@ -1316,7 +1312,6 @@
         osc.start(now);
         osc.stop(now + 0.25);
       },
-      // 太空人無線電雙音頻通訊音效
       playRadioBeep() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
@@ -1333,7 +1328,6 @@
           osc.stop(now + i * 0.08 + 0.08);
         });
       },
-      // 彗星許願風鈴和弦音效
       playCometChime() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
@@ -1388,7 +1382,6 @@
       return val;
     }
 
-    // 1. 太陽表面米粒組織與黑子對流紋理
     function createSunTexture() {
       const w = 512, h = 256;
       const canvas = document.createElement("canvas");
@@ -1420,7 +1413,6 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 太陽柔和日冕光暈精靈貼圖
     function createSunGlowTexture() {
       const size = 256;
       const canvas = document.createElement("canvas");
@@ -1437,7 +1429,6 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 2. 地球高擬真地表 + 凹凸貼圖
     function createEarthTextures(oceanHex, landHex) {
       const w = 512, h = 256;
       const colCanvas = document.createElement("canvas");
@@ -1508,7 +1499,6 @@
       };
     }
 
-    // 地球半透明動態雲層貼圖
     function createEarthCloudTexture() {
       const w = 512, h = 256;
       const canvas = document.createElement("canvas");
@@ -1537,7 +1527,6 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 3. 氣態巨行星湍流雲帶紋理
     function createGasGiantTexture(bandColors, options = {}) {
       const w = 512, h = 256;
       const canvas = document.createElement("canvas");
@@ -1599,7 +1588,6 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 4. 類地岩石行星高擬真隕石坑 + 凹凸貼圖
     function createRockyPlanetTextures(baseHex, darkHex, hasPolarCaps = false) {
       const w = 512, h = 256;
       const colCanvas = document.createElement("canvas");
@@ -1675,7 +1663,6 @@
       };
     }
 
-    // 5. 土星與天王星高擬真放射狀光環紋理
     function createPlanetaryRingTexture(accentHex, isSaturn = true) {
       const w = 256, h = 16;
       const canvas = document.createElement("canvas");
@@ -1944,181 +1931,169 @@
         group.position.set(proj.x, proj.y, proj.z);
         group.scale.setScalar(proj.scale || 1.0);
         group.rotation.y = THREE.MathUtils.degToRad(proj.rotationY || 0);
-        group.userData = { projectIndex: idx, baseY: proj.y, phase: idx * 0.95 };
+        group.userData = { projectIndex: idx, baseY: proj.y, phase: idx * 0.95, currentHoverBoost: 0 };
 
         const pType = proj.buildingType || "earth";
-        const accent = proj.accentColor || "#38bdf8";
+        const baseColor = new THREE.Color(proj.baseColor || "#38bdf8");
+        const accentColor = new THREE.Color(proj.accentColor || "#bae6fd");
 
-        let planetMat;
-        let radius = 1.45;
-        let axialTilt = 0.05;
+        let radius = 1.1;
+        let sphereMat;
 
         if (pType === "mercury") {
-          radius = 1.15;
-          axialTilt = 0.03;
-          planetMat = new THREE.MeshStandardMaterial({
+          radius = 0.85;
+          sphereMat = new THREE.MeshStandardMaterial({
             map: rockyMercury.map,
             bumpMap: rockyMercury.bumpMap,
             bumpScale: 0.06,
-            roughness: 0.88,
-            metalness: 0.05
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.45),
+            roughness: 0.85,
+            metalness: 0.1
           });
         } else if (pType === "venus") {
-          radius = 1.35;
-          axialTilt = 3.09;
-          planetMat = new THREE.MeshStandardMaterial({
+          radius = 1.05;
+          sphereMat = new THREE.MeshStandardMaterial({
             map: texVenus,
-            roughness: 0.55
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.55),
+            roughness: 0.5
           });
+          group.add(createAtmosphereRim(radius, proj.accentColor || "#fef08a", 0.25));
         } else if (pType === "earth") {
-          radius = 1.45;
-          axialTilt = 0.41;
-          const earthTex = createEarthTextures(proj.baseColor || "#1d4ed8", accent || "#22c55e");
-          planetMat = new THREE.MeshStandardMaterial({
+          radius = 1.15;
+          const earthTex = createEarthTextures(proj.baseColor, proj.accentColor);
+          sphereMat = new THREE.MeshStandardMaterial({
             map: earthTex.map,
             bumpMap: earthTex.bumpMap,
-            bumpScale: 0.055,
+            bumpScale: 0.05,
             roughness: 0.42,
             metalness: 0.08
           });
-        } else if (pType === "mars") {
-          radius = 1.28;
-          axialTilt = 0.44;
-          planetMat = new THREE.MeshStandardMaterial({
-            map: rockyMars.map,
-            bumpMap: rockyMars.bumpMap,
-            bumpScale: 0.065,
-            roughness: 0.82
-          });
-        } else if (pType === "jupiter") {
-          radius = 1.85;
-          axialTilt = 0.05;
-          planetMat = new THREE.MeshStandardMaterial({
-            map: texJupiter,
-            roughness: 0.48
-          });
-        } else if (pType === "saturn") {
-          radius = 1.62;
-          axialTilt = 0.47;
-          planetMat = new THREE.MeshStandardMaterial({
-            map: texSaturn,
-            roughness: 0.48
-          });
-        } else if (pType === "uranus") {
-          radius = 1.48;
-          axialTilt = 1.71;
-          planetMat = new THREE.MeshStandardMaterial({
-            map: texUranus,
-            roughness: 0.38
-          });
-        } else {
-          radius = 1.45;
-          axialTilt = 0.49;
-          planetMat = new THREE.MeshStandardMaterial({
-            map: texNeptune,
-            roughness: 0.4
-          });
-        }
-
-        const tiltContainer = new THREE.Group();
-        tiltContainer.rotation.z = axialTilt;
-        group.add(tiltContainer);
-
-        const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 44, 44), planetMat);
-        planetMesh.castShadow = true;
-        planetMesh.receiveShadow = true;
-        tiltContainer.add(planetMesh);
-        animatedProps.push({ mesh: planetMesh, rotY: 0.006 + (idx % 3) * 0.002 });
-
-        if (pType === "venus") {
-          tiltContainer.add(createAtmosphereRim(radius, "#fde047", 0.24));
-        } else if (pType === "earth") {
           const cloudMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(radius * 1.024, 40, 40),
+            new THREE.SphereGeometry(radius * 1.02, 32, 32),
             new THREE.MeshStandardMaterial({
               map: texEarthClouds,
               transparent: true,
-              opacity: 0.88,
+              opacity: 0.85,
               depthWrite: false
             })
           );
-          tiltContainer.add(cloudMesh);
-          animatedProps.push({ mesh: cloudMesh, rotY: 0.0095 });
+          group.add(cloudMesh);
+          animatedProps.push({ mesh: cloudMesh, rotSpeed: 0.35 });
+          group.add(createAtmosphereRim(radius, "#38bdf8", 0.28));
 
-          tiltContainer.add(createAtmosphereRim(radius, "#38bdf8", 0.28));
-
+          // 衛星月球
           const moonPivot = new THREE.Group();
-          const moon = new THREE.Mesh(
-            new THREE.SphereGeometry(0.34, 24, 24),
+          const moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 20, 20),
             new THREE.MeshStandardMaterial({
               map: rockyMoon.map,
               bumpMap: rockyMoon.bumpMap,
               bumpScale: 0.03,
-              roughness: 0.9
+              roughness: 0.8
             })
           );
-          moon.position.set(radius + 0.95, 0.22, 0);
-          moonPivot.add(moon);
+          moonMesh.position.set(1.85, 0.2, 0);
+          moonPivot.add(moonMesh);
           group.add(moonPivot);
-          animatedProps.push({ mesh: moonPivot, rotY: 0.024 });
+          animatedProps.push({ mesh: moonPivot, rotSpeed: 0.9 });
         } else if (pType === "mars") {
-          tiltContainer.add(createAtmosphereRim(radius, "#fb923c", 0.16));
+          radius = 0.95;
+          sphereMat = new THREE.MeshStandardMaterial({
+            map: rockyMars.map,
+            bumpMap: rockyMars.bumpMap,
+            bumpScale: 0.06,
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.4),
+            roughness: 0.78
+          });
+          group.add(createAtmosphereRim(radius, proj.accentColor || "#fb923c", 0.18));
+        } else if (pType === "jupiter") {
+          radius = 1.65;
+          sphereMat = new THREE.MeshStandardMaterial({
+            map: texJupiter,
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.6),
+            roughness: 0.45
+          });
+          group.add(createAtmosphereRim(radius, proj.accentColor || "#fde68a", 0.2));
         } else if (pType === "saturn") {
-          const ringTex = createPlanetaryRingTexture(accent, true);
-          const ringMesh = new THREE.Mesh(
-            buildRadialRingGeometry(radius + 0.38, radius + 1.68, 96),
-            new THREE.MeshStandardMaterial({
-              map: ringTex,
-              side: THREE.DoubleSide,
-              transparent: true,
-              roughness: 0.65
-            })
-          );
-          ringMesh.rotation.x = Math.PI / 2;
-          tiltContainer.add(ringMesh);
+          radius = 1.42;
+          sphereMat = new THREE.MeshStandardMaterial({
+            map: texSaturn,
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.6),
+            roughness: 0.45
+          });
+          const ringGeo = buildRadialRingGeometry(radius * 1.32, radius * 2.35, 96);
+          const ringMat = new THREE.MeshStandardMaterial({
+            map: createPlanetaryRingTexture(proj.accentColor || "#fde047", true),
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.92,
+            roughness: 0.5
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = Math.PI * 0.42;
+          ringMesh.rotation.y = 0.18;
+          group.add(ringMesh);
         } else if (pType === "uranus") {
-          const uRingTex = createPlanetaryRingTexture(accent, false);
-          const uRing = new THREE.Mesh(
-            buildRadialRingGeometry(radius + 0.42, radius + 0.85, 80),
-            new THREE.MeshBasicMaterial({
-              map: uRingTex,
-              side: THREE.DoubleSide,
-              transparent: true
-            })
-          );
-          uRing.rotation.x = Math.PI / 2;
-          tiltContainer.add(uRing);
-          tiltContainer.add(createAtmosphereRim(radius, "#67e8f9", 0.2));
-        } else if (pType === "neptune") {
-          tiltContainer.add(createAtmosphereRim(radius, "#3b82f6", 0.25));
+          radius = 1.22;
+          sphereMat = new THREE.MeshStandardMaterial({
+            map: texUranus,
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.55),
+            roughness: 0.35
+          });
+          const ringGeo = buildRadialRingGeometry(radius * 1.45, radius * 1.85, 72);
+          const ringMat = new THREE.MeshBasicMaterial({
+            map: createPlanetaryRingTexture(proj.accentColor || "#67e8f9", false),
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.65
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.y = Math.PI * 0.35;
+          ringMesh.rotation.x = 0.25;
+          group.add(ringMesh);
+          group.add(createAtmosphereRim(radius, "#67e8f9", 0.26));
+        } else {
+          // neptune
+          radius = 1.2;
+          sphereMat = new THREE.MeshStandardMaterial({
+            map: texNeptune,
+            color: baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.5),
+            roughness: 0.38
+          });
+          group.add(createAtmosphereRim(radius, proj.accentColor || "#38bdf8", 0.28));
         }
 
-        const selRing = new THREE.Mesh(
-          new THREE.RingGeometry(radius + 0.6, radius + 0.85, 32),
-          new THREE.MeshBasicMaterial({ color: 0xec4899, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
-        );
-        selRing.rotation.x = Math.PI / 2;
-        selRing.visible = isEditMode && idx === selectedEditIndex;
-        group.userData.selRing = selRing;
-        group.add(selRing);
+        const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 40, 40), sphereMat);
+        planetMesh.castShadow = true;
+        planetMesh.receiveShadow = true;
+        group.add(planetMesh);
+        animatedProps.push({ mesh: planetMesh, rotSpeed: pType === "venus" ? -0.18 : 0.28 });
 
-        const hitSphere = new THREE.Mesh(
-          new THREE.SphereGeometry(radius + 0.8, 12, 12),
+        // 隱形點擊碰撞球體（放大觸控命中範圍）
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.max(1.5, radius * 1.35), 16, 16),
           new THREE.MeshBasicMaterial({ visible: false })
         );
-        hitSphere.userData = { type: "planet", projectIndex: idx };
-        group.add(hitSphere);
-        planetHitMeshes.push(hitSphere);
+        hitMesh.userData.projectIndex = idx;
+        group.add(hitMesh);
+        planetHitMeshes.push(hitMesh);
 
         scene.add(group);
         planetGroups.push(group);
 
+        // 建立對應的懸浮中文標籤
         const el = document.createElement("div");
         el.className = "planet-label";
         if (isEditMode && idx === selectedEditIndex) {
           el.classList.add("editing-selected");
         }
         el.textContent = proj.name;
+        el.addEventListener("pointerenter", () => {
+          if (!isModalOpen) hoveredPlanetIdx = idx;
+        });
+        el.addEventListener("pointerleave", () => {
+          if (hoveredPlanetIdx === idx) hoveredPlanetIdx = -1;
+        });
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           if (isEditMode) {
@@ -2134,387 +2109,165 @@
 
     /**
      * ==========================================================================
-     * 背景巡邏小飛船與雷射光束互動彩蛋
+     * 巡邏小飛船、雷射互動、漂浮太空人、彗星與太空站裝飾元素
      * ==========================================================================
      */
     const shipGroup = new THREE.Group();
-    const shipBody = new THREE.Mesh(
-      new THREE.ConeGeometry(0.45, 1.6, 6),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.35, flatShading: true })
-    );
-    shipBody.rotation.x = Math.PI / 2;
-    shipGroup.add(shipBody);
-
-    const shipWing = new THREE.Mesh(
-      new THREE.BoxGeometry(1.7, 0.08, 0.55),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true })
-    );
-    shipWing.position.z = -0.2;
-    shipGroup.add(shipWing);
-
-    const shipHitBox = new THREE.Mesh(
-      new THREE.SphereGeometry(1.6, 8, 8),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    shipHitBox.userData = { type: "ship" };
-    shipGroup.add(shipHitBox);
     scene.add(shipGroup);
 
-    /**
-     * ==========================================================================
-     * 無重力漂浮太空人
-     * ==========================================================================
-     */
-    const astronautGroup = new THREE.Group();
-    const suitWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 });
-    const suitBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
-    const visorGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.25,
-      roughness: 0.15,
-      metalness: 0.85
-    });
-
-    const astroTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.72, 16), suitWhiteMat);
-    astronautGroup.add(astroTorso);
-
-    const chestPack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.14), suitBlueMat);
-    chestPack.position.set(0, 0.08, 0.28);
-    astronautGroup.add(chestPack);
-
-    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), suitWhiteMat);
-    backpack.position.set(0, 0.05, -0.32);
-    astronautGroup.add(backpack);
-
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), suitWhiteMat);
-    helmet.position.set(0, 0.58, 0);
-    astronautGroup.add(helmet);
-
-    const visor = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 24, 24, -Math.PI * 0.4, Math.PI * 0.8, Math.PI * 0.22, Math.PI * 0.55),
-      visorGoldMat
+    const hullMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.45, 1.4, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.6, roughness: 0.25 })
     );
-    visor.position.set(0, 0.58, 0.08);
-    astronautGroup.add(visor);
+    hullMesh.rotation.x = Math.PI / 2;
+    shipGroup.add(hullMesh);
 
-    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.35, 8), suitBlueMat);
-    antenna.position.set(-0.24, 0.85, -0.1);
-    astronautGroup.add(antenna);
+    const wingMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.08, 0.45),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 })
+    );
+    wingMesh.position.z = -0.2;
+    shipGroup.add(wingMesh);
 
-    const astroLeftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.52, 12), suitWhiteMat);
-    astroLeftArm.position.set(-0.44, 0.12, 0.08);
-    astroLeftArm.rotation.z = 0.55;
-    astroLeftArm.rotation.x = -0.3;
-    astronautGroup.add(astroLeftArm);
-
-    const astroRightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.52, 12), suitWhiteMat);
-    astroRightArm.position.set(0.44, 0.22, 0.12);
-    astroRightArm.rotation.z = -0.85;
-    astroRightArm.rotation.x = -0.4;
-    astronautGroup.add(astroRightArm);
-
-    const astroLeftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.55, 12), suitWhiteMat);
-    astroLeftLeg.position.set(-0.16, -0.58, 0.06);
-    astroLeftLeg.rotation.x = -0.25;
-    astronautGroup.add(astroLeftLeg);
-
-    const astroRightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.55, 12), suitWhiteMat);
-    astroRightLeg.position.set(0.16, -0.56, -0.06);
-    astroRightLeg.rotation.x = 0.22;
-    astronautGroup.add(astroRightLeg);
-
-    const astroHitBox = new THREE.Mesh(
-      new THREE.SphereGeometry(1.35, 10, 10),
+    const shipHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.3, 12, 12),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    astroHitBox.userData = { type: "astronaut" };
-    astronautGroup.add(astroHitBox);
+    shipGroup.add(shipHitMesh);
 
-    astronautGroup.position.set(-2.5, 2.2, 8.8);
-    scene.add(astronautGroup);
-
-    let astroFlipProgress = 0;
-    const radioMessages = [
-      "📡 休士頓，這裡是太陽系導航站，一切運作正常！",
-      "👨‍🚀 太空人回報：在火星軌道附近發現超酷的網頁作品！",
-      "🌌 無重力狀態良好，點擊任意行星就能傳送過去喔！",
-      "🛸 剛才跟巡邏小飛船揮手打招呼了！"
-    ];
-
-    /**
-     * ==========================================================================
-     * 長尾冰晶彗星
-     * ==========================================================================
-     */
-    const cometGroup = new THREE.Group();
-    const cometCore = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.48, 1),
-      new THREE.MeshStandardMaterial({
-        color: 0xe0f2fe,
-        emissive: 0x38bdf8,
-        emissiveIntensity: 0.95,
-        roughness: 0.2
-      })
-    );
-    cometGroup.add(cometCore);
-
-    const cometComa = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 20, 20),
-      new THREE.MeshBasicMaterial({
-        color: 0x7dd3fc,
-        transparent: true,
-        opacity: 0.28,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    cometGroup.add(cometComa);
-
-    const cometTailPivot = new THREE.Group();
-    const tailLen = 9.5;
-    const tailGeo = new THREE.ConeGeometry(0.88, tailLen, 20, 1, true);
-    tailGeo.translate(0, -tailLen / 2, 0);
-    tailGeo.rotateX(-Math.PI / 2);
-
-    const tailCanvas = document.createElement("canvas");
-    tailCanvas.width = 16;
-    tailCanvas.height = 128;
-    const tCtx = tailCanvas.getContext("2d");
-    const tGrad = tCtx.createLinearGradient(0, 0, 0, 128);
-    tGrad.addColorStop(0, "rgba(186, 230, 253, 0.85)");
-    tGrad.addColorStop(0.4, "rgba(56, 189, 248, 0.35)");
-    tGrad.addColorStop(1, "rgba(14, 165, 233, 0)");
-    tCtx.fillStyle = tGrad;
-    tCtx.fillRect(0, 0, 16, 128);
-
-    const cometTailMesh = new THREE.Mesh(
-      tailGeo,
-      new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(tailCanvas),
-        transparent: true,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    cometTailPivot.add(cometTailMesh);
-    cometGroup.add(cometTailPivot);
-
-    const cometHitBox = new THREE.Mesh(
-      new THREE.SphereGeometry(1.6, 10, 10),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    cometHitBox.userData = { type: "comet" };
-    cometGroup.add(cometHitBox);
-    scene.add(cometGroup);
-
-    const wishParticles = [];
-    function triggerCometWish() {
-      laserShots++;
-      document.getElementById("laser-count").textContent = laserShots;
-      spaceAudio.playCometChime();
-      showToast("☄️ 捕捉到冰晶彗星！願望能量已傳送至全星系 ✨");
-
-      for (let i = 0; i < 36; i++) {
-        const p = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.16, 0),
-          new THREE.MeshBasicMaterial({
-            color: i % 2 === 0 ? 0xfef08a : 0x7dd3fc,
-            transparent: true,
-            opacity: 1
-          })
-        );
-        p.position.copy(cometGroup.position);
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI;
-        const speed = 0.12 + Math.random() * 0.25;
-        p.userData = {
-          vel: new THREE.Vector3(
-            Math.sin(phi) * Math.cos(theta) * speed,
-            Math.cos(phi) * speed + 0.08,
-            Math.sin(phi) * Math.sin(theta) * speed
-          ),
-          life: 55
-        };
-        scene.add(p);
-        wishParticles.push(p);
-      }
-    }
-
-    /**
-     * ==========================================================================
-     * 外圍軌道深空觀測太空站 & 背景隨機流星
-     * ==========================================================================
-     */
-    const stationGroup = new THREE.Group();
-    const stCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.28, 1.5, 12),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 })
-    );
-    stCore.rotation.z = Math.PI / 2;
-    stationGroup.add(stCore);
-
-    const solarPanelMat = new THREE.MeshStandardMaterial({
-      color: 0x1e3a8a,
-      emissive: 0x1d4ed8,
-      emissiveIntensity: 0.25,
-      metalness: 0.8,
-      roughness: 0.2
-    });
-    const leftPanel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 2.2), solarPanelMat);
-    leftPanel.position.set(-0.6, 0, 0);
-    stationGroup.add(leftPanel);
-
-    const rightPanel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 2.2), solarPanelMat);
-    rightPanel.position.set(0.6, 0, 0);
-    stationGroup.add(rightPanel);
-
-    const beaconLight = new THREE.Mesh(
-      new THREE.SphereGeometry(0.1, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0x22c55e })
-    );
-    beaconLight.position.set(0, 0.36, 0);
-    stationGroup.add(beaconLight);
-    scene.add(stationGroup);
-
-    const shootingStars = [];
-    let nextShootingStarTime = 3.0;
-
-    function spawnShootingStar() {
-      const geo = new THREE.CylinderGeometry(0.02, 0.12, 5.5, 6);
-      geo.rotateX(Math.PI / 2);
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xe0f2fe,
-        transparent: true,
-        opacity: 0.85
-      });
-      const star = new THREE.Mesh(geo, mat);
-      const startX = (Math.random() - 0.5) * 70;
-      const startY = 18 + Math.random() * 22;
-      const startZ = -35 - Math.random() * 25;
-      star.position.set(startX, startY, startZ);
-
-      const dir = new THREE.Vector3((Math.random() - 0.5) * 0.8, -0.45, 0.35).normalize();
-      star.lookAt(star.position.clone().add(dir));
-      star.userData = { vel: dir.multiplyScalar(1.35), life: 45 };
-      scene.add(star);
-      shootingStars.push(star);
-    }
-
-    const activeLasers = [];
-    let laserShots = 0;
+    const lasers = [];
+    let laserCounter = 0;
 
     function fireShipLaser() {
-      laserShots++;
-      document.getElementById("laser-count").textContent = laserShots;
+      if (!appConfig.showShip) return;
+      laserCounter++;
+      document.getElementById("laser-count").textContent = laserCounter;
       spaceAudio.playLaserSound();
 
-      const laserGeo = new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8);
-      laserGeo.rotateX(Math.PI / 2);
-      const laserMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
-      const laser = new THREE.Mesh(laserGeo, laserMat);
+      const beamGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8);
+      beamGeo.rotateX(Math.PI / 2);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.copy(shipGroup.position);
+      beam.quaternion.copy(shipGroup.quaternion);
 
-      laser.position.copy(shipGroup.position);
-      laser.quaternion.copy(shipGroup.quaternion);
-
-      const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(shipGroup.quaternion);
-      laser.userData = { velocity: forward.multiplyScalar(0.85), life: 60 };
-      scene.add(laser);
-      activeLasers.push(laser);
+      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(shipGroup.quaternion);
+      scene.add(beam);
+      lasers.push({ mesh: beam, dir, life: 1.2 });
     }
 
-    /**
-     * ==========================================================================
-     * 同步全域顯示狀態 (標題、軌道、飛船、編輯按鈕顯示隱藏)
-     * ==========================================================================
-     */
-    function applyGlobalSettings() {
-      document.getElementById("display-site-title").textContent = appConfig.siteTitle;
-      document.getElementById("display-site-subtitle").textContent = appConfig.siteSubtitle;
-      document.title = `${appConfig.siteTitle}｜3D 互動作品集`;
+    // 漂浮太空人與彗星群組
+    const astroCometGroup = new THREE.Group();
+    scene.add(astroCometGroup);
 
-      orbitsGroup.visible = appConfig.showOrbits;
-      shipGroup.visible = appConfig.showShip;
-      astronautGroup.visible = appConfig.showAstronautComet !== false;
-      cometGroup.visible = appConfig.showAstronautComet !== false;
+    const astronaut = new THREE.Group();
+    const astroBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.55, 0.35),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+    );
+    const astroHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.26, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.15 })
+    );
+    astroHead.position.y = 0.42;
+    astronaut.add(astroBody, astroHead);
+    astronaut.position.set(11, 3.2, 11);
+    astroCometGroup.add(astronaut);
+
+    const cometGroup = new THREE.Group();
+    const cometHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+    );
+    const cometTail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 3.6, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+    );
+    cometTail.rotation.x = -Math.PI / 2;
+    cometTail.position.z = -1.8;
+    cometGroup.add(cometHead, cometTail);
+    astroCometGroup.add(cometGroup);
+
+    // 深空觀測太空站群組
+    const stationGroup = new THREE.Group();
+    scene.add(stationGroup);
+
+    const stCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 2.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.3 })
+    );
+    const stRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.95, 0.09, 12, 36),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.5 })
+    );
+    stRing.rotation.x = Math.PI / 2;
+    stationGroup.add(stCore, stRing);
+    stationGroup.position.set(-14, 4.5, -13);
+
+    function applySceneVisibility() {
+      orbitsGroup.visible = appConfig.showOrbits !== false;
+      shipGroup.visible = appConfig.showShip !== false;
+      astroCometGroup.visible = appConfig.showAstronautComet !== false;
       stationGroup.visible = appConfig.showBeltStation !== false;
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const forceShowEdit = urlParams.get("edit") === "1";
-      const shouldHideBtn = appConfig.hideEditButton && !forceShowEdit && !isEditMode;
-
-      document.getElementById("btn-toggle-editor").style.display = shouldHideBtn ? "none" : "flex";
-      document.getElementById("editor-btn-divider").style.display = shouldHideBtn ? "none" : "block";
     }
-
-    rebuildAllPlanets();
-    applyGlobalSettings();
 
     /**
      * ==========================================================================
-     * 相機聚焦動畫、自動巡航狀態與彈窗控制
+     * 作品介紹彈窗與相機平滑對焦互動
      * ==========================================================================
      */
-    let isAutoCruise = true;
-    let isModalOpen = false;
-    let cameraFocusTarget = null;
-    let currentSelectedProject = null;
-
     const modalBackdrop = document.getElementById("project-modal");
+    const modalTag = document.getElementById("modal-tag");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDesc = document.getElementById("modal-desc");
+    const modalFeatures = document.getElementById("modal-features");
     const urlNotice = document.getElementById("url-notice");
+
+    let isModalOpen = false;
+    let currentSelectedProject = null;
+    let isAutoCruise = true;
+    let focusTargetPos = null;
+    let focusCamPos = null;
 
     function selectPlanet(idx) {
       const proj = appConfig.projects[idx];
       const group = planetGroups[idx];
       if (!proj || !group) return;
 
+      hoveredPlanetIdx = -1;
+      container.style.cursor = "";
       currentSelectedProject = proj;
       spaceAudio.playClickSound(523.25 + idx * 55);
 
-      const planetPos = group.position.clone();
-      const dirFromCenter = planetPos.clone().setY(0);
-      if (dirFromCenter.lengthSq() < 0.01) dirFromCenter.set(0, 0, 1);
-      dirFromCenter.normalize();
+      modalTag.textContent = proj.tag || `第 ${idx + 1} 軌道行星`;
+      modalTitle.textContent = proj.name;
+      modalDesc.textContent = proj.desc || "";
 
-      const targetCamPos = planetPos.clone()
-        .add(dirFromCenter.multiplyScalar(6.8))
-        .add(new THREE.Vector3(0, 3.6, 0));
-
-      cameraFocusTarget = {
-        camPos: targetCamPos,
-        lookAt: planetPos.clone().add(new THREE.Vector3(0, 0.6, 0))
-      };
-
-      document.getElementById("modal-tag").textContent = proj.tag;
-      document.getElementById("modal-title").textContent = proj.name;
-      document.getElementById("modal-desc").textContent = proj.desc;
-
-      const featUl = document.getElementById("modal-features");
-      featUl.innerHTML = "";
-      (proj.features || []).forEach((f) => {
+      modalFeatures.innerHTML = "";
+      (proj.features || []).forEach((feat) => {
         const li = document.createElement("li");
-        li.textContent = f;
-        featUl.appendChild(li);
+        li.textContent = feat;
+        modalFeatures.appendChild(li);
       });
 
       urlNotice.classList.remove("show");
-      isModalOpen = true;
       modalBackdrop.classList.add("open");
       modalBackdrop.setAttribute("aria-hidden", "false");
+      isModalOpen = true;
+
+      // 攝影機平滑拉近聚焦該行星
+      focusTargetPos = group.position.clone();
+      const offset = group.position.clone().normalize().multiplyScalar(6.5);
+      offset.y = 4.2;
+      focusCamPos = group.position.clone().add(offset);
     }
 
     function closeModal() {
-      isModalOpen = false;
       modalBackdrop.classList.remove("open");
       modalBackdrop.setAttribute("aria-hidden", "true");
-      cameraFocusTarget = {
-        camPos: defaultCamPos.clone(),
-        lookAt: defaultTarget.clone()
-      };
-      setTimeout(() => {
-        if (!isModalOpen) cameraFocusTarget = null;
-      }, 1100);
+      isModalOpen = false;
+      focusTargetPos = null;
+      focusCamPos = null;
     }
 
     document.getElementById("btn-close-modal").addEventListener("click", closeModal);
@@ -2524,28 +2277,29 @@
 
     document.getElementById("btn-launch-project").addEventListener("click", () => {
       if (!currentSelectedProject) return;
-      const targetUrl = (currentSelectedProject.url || "").trim();
-      if (!targetUrl || targetUrl === "#") {
-        spaceAudio.playClickSound(392);
+      const url = (currentSelectedProject.url || "").trim();
+      if (!url || url === "#") {
         urlNotice.classList.add("show");
+        spaceAudio.playClickSound(320);
+        return;
+      }
+      if (currentSelectedProject.openInNewTab !== false) {
+        window.open(url, "_blank", "noopener,noreferrer");
       } else {
-        if (currentSelectedProject.openInNewTab !== false) {
-          window.open(targetUrl, "_blank", "noopener,noreferrer");
-        } else {
-          window.location.href = targetUrl;
-        }
+        window.location.href = url;
       }
     });
 
     /**
      * ==========================================================================
-     * 互動與編輯拖曳
+     * 3D Raycaster 點擊與編輯模式拖曳星球位置
      * ==========================================================================
      */
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const mouseParallax = { x: 0, y: 0 };
     let pointerDownPos = { x: 0, y: 0 };
+    let hoveredPlanetIdx = -1;
 
     let draggingPlanetIdx = -1;
     const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -2559,22 +2313,17 @@
 
     renderer.domElement.addEventListener("pointerdown", (e) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
-      if (!isModalOpen) {
-        cameraFocusTarget = null;
-      }
-
-      if (isEditMode && !isModalOpen) {
+      if (isEditMode) {
         updatePointerNDC(e);
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(planetHitMeshes, false);
         if (hits.length > 0) {
-          const hitIdx = hits[0].object.userData.projectIndex;
-          selectPlanetForEdit(hitIdx);
-          draggingPlanetIdx = hitIdx;
+          const idx = hits[0].object.userData.projectIndex;
+          draggingPlanetIdx = idx;
+          selectPlanetForEdit(idx);
           controls.enabled = false;
-
-          const pGroup = planetGroups[hitIdx];
-          dragPlane.constant = -pGroup.position.y;
+          const pGroup = planetGroups[idx];
+          dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), pGroup.position);
           if (raycaster.ray.intersectPlane(dragPlane, dragIntersectPoint)) {
             dragOffset.copy(pGroup.position).sub(dragIntersectPoint);
           }
@@ -2590,8 +2339,8 @@
         updatePointerNDC(e);
         raycaster.setFromCamera(pointer, camera);
         if (raycaster.ray.intersectPlane(dragPlane, dragIntersectPoint)) {
-          const newX = Math.max(-22, Math.min(22, Math.round((dragIntersectPoint.x + dragOffset.x) * 2) / 2));
-          const newZ = Math.max(-22, Math.min(22, Math.round((dragIntersectPoint.z + dragOffset.z) * 2) / 2));
+          const newX = Math.max(-26, Math.min(26, Math.round((dragIntersectPoint.x + dragOffset.x) * 2) / 2));
+          const newZ = Math.max(-26, Math.min(26, Math.round((dragIntersectPoint.z + dragOffset.z) * 2) / 2));
 
           const proj = appConfig.projects[draggingPlanetIdx];
           proj.x = newX;
@@ -2606,6 +2355,30 @@
           document.getElementById("ed-p-z").value = newZ;
           document.getElementById("val-p-z").textContent = newZ;
         }
+        return;
+      }
+
+      if (!isModalOpen) {
+        updatePointerNDC(e);
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(planetHitMeshes, false);
+        if (hits.length > 0) {
+          hoveredPlanetIdx = hits[0].object.userData.projectIndex;
+          container.style.cursor = "pointer";
+        } else {
+          hoveredPlanetIdx = -1;
+          container.style.cursor = "";
+        }
+      } else {
+        hoveredPlanetIdx = -1;
+        container.style.cursor = "";
+      }
+    });
+
+    renderer.domElement.addEventListener("pointerleave", () => {
+      if (draggingPlanetIdx === -1) {
+        hoveredPlanetIdx = -1;
+        container.style.cursor = "";
       }
     });
 
@@ -2617,327 +2390,376 @@
         return;
       }
 
-      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (moveDist > 5 || isModalOpen) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6 || isModalOpen) return;
 
       updatePointerNDC(e);
       raycaster.setFromCamera(pointer, camera);
 
-      const targets = [...planetHitMeshes];
-      if (appConfig.showShip) targets.push(shipHitBox);
-      if (appConfig.showAstronautComet !== false) targets.push(astroHitBox, cometHitBox);
-      const intersects = raycaster.intersectObjects(targets, false);
+      // 1. 優先偵測行星點擊
+      const planetHits = raycaster.intersectObjects(planetHitMeshes, false);
+      if (planetHits.length > 0) {
+        const idx = planetHits[0].object.userData.projectIndex;
+        if (isEditMode) {
+          selectPlanetForEdit(idx);
+        } else {
+          selectPlanet(idx);
+        }
+        return;
+      }
 
-      if (intersects.length > 0) {
-        const hitData = intersects[0].object.userData;
-        if (hitData.type === "planet") {
-          if (isEditMode) {
-            selectPlanetForEdit(hitData.projectIndex);
-          } else {
-            selectPlanet(hitData.projectIndex);
-          }
-        } else if (hitData.type === "ship" && appConfig.showShip) {
-          fireShipLaser();
-        } else if (hitData.type === "astronaut") {
-          laserShots++;
-          document.getElementById("laser-count").textContent = laserShots;
-          astroFlipProgress = 0.01;
+      // 2. 偵測巡邏飛船與太空人/彗星互動
+      if (appConfig.showShip && raycaster.intersectObject(shipHitMesh, false).length > 0) {
+        fireShipLaser();
+        return;
+      }
+      if (appConfig.showAstronautComet) {
+        if (raycaster.intersectObject(astronaut, true).length > 0) {
+          laserCounter++;
+          document.getElementById("laser-count").textContent = laserCounter;
           spaceAudio.playRadioBeep();
-          const msg = radioMessages[laserShots % radioMessages.length];
-          showToast(msg);
-        } else if (hitData.type === "comet") {
-          triggerCometWish();
+          showToast("🧑‍🚀 太空人發送問候訊號！");
+          return;
+        }
+        if (raycaster.intersectObject(cometGroup, true).length > 0) {
+          laserCounter++;
+          document.getElementById("laser-count").textContent = laserCounter;
+          spaceAudio.playCometChime();
+          showToast("☄️ 捕捉到星際彗星許願光輝！");
         }
       }
     });
 
     /**
      * ==========================================================================
-     * 右側「星系編輯器」互動邏輯與雙向資料綁定
+     * 頂部 HUD 控制列事件綁定
+     * ==========================================================================
+     */
+    document.querySelectorAll("[data-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-theme]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        applyLightTheme(btn.dataset.theme);
+      });
+    });
+
+    const btnCruise = document.getElementById("btn-cruise");
+    btnCruise.addEventListener("click", () => {
+      isAutoCruise = !isAutoCruise;
+      btnCruise.classList.toggle("active", isAutoCruise);
+      btnCruise.textContent = isAutoCruise ? "🛸 自動巡航：開" : "🛸 自動巡航：關";
+    });
+
+    const btnAudio = document.getElementById("btn-audio");
+    btnAudio.addEventListener("click", () => {
+      const on = spaceAudio.toggle();
+      btnAudio.classList.toggle("active", on);
+      btnAudio.textContent = on ? "🔊 太空音效：開" : "🔇 太空音效：關";
+    });
+
+    document.getElementById("btn-panorama").addEventListener("click", () => {
+      closeModal();
+      camera.position.copy(defaultCamPos);
+      controls.target.copy(defaultTarget);
+      controls.update();
+      showToast("🔭 已恢復太陽系全景視角");
+    });
+
+    /**
+     * ==========================================================================
+     * 右側「星系編輯器」完整綁定與匯出 HTML 功能
      * ==========================================================================
      */
     const editorDrawer = document.getElementById("editor-drawer");
     const btnToggleEditor = document.getElementById("btn-toggle-editor");
-    const bottomHintText = document.getElementById("bottom-hint-text");
+    const edPlanetChips = document.getElementById("ed-planet-chips");
 
-    function setEditMode(enable) {
-      isEditMode = enable;
-      editorDrawer.classList.toggle("open", enable);
-      btnToggleEditor.classList.toggle("active", enable);
-      btnToggleEditor.textContent = enable ? "👁️ 返回訪客預覽" : "🛠️ 編輯模式";
+    function applySiteTitles() {
+      document.getElementById("display-site-title").textContent = appConfig.siteTitle;
+      document.getElementById("display-site-subtitle").textContent = appConfig.siteSubtitle;
+      document.title = `${appConfig.siteTitle}｜3D 互動作品集`;
 
-      bottomHintText.textContent = enable
-        ? "🛠️ 編輯模式：點擊行星選取，按住行星可直接拖曳移動位置"
-        : "🖱️ 拖曳旋轉視角 ｜ 🔍 滾輪縮放 ｜ 🪐 點擊八大行星檢視作品 ｜ 🚀 點擊巡邏飛船發射雷射";
-
-      planetGroups.forEach((g, idx) => {
-        if (g.userData.selRing) {
-          g.userData.selRing.visible = enable && idx === selectedEditIndex;
-        }
-      });
-      labelElements.forEach((el, idx) => {
-        el.classList.toggle("editing-selected", enable && idx === selectedEditIndex);
-      });
-
-      if (enable) {
-        syncEditorFormFromConfig();
-      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const forceShowEdit = urlParams.get("edit") === "1";
+      const hideBtn = appConfig.hideEditButton && !forceShowEdit;
+      btnToggleEditor.style.display = hideBtn ? "none" : "flex";
+      document.getElementById("editor-btn-divider").style.display = hideBtn ? "none" : "block";
     }
 
-    btnToggleEditor.addEventListener("click", () => {
-      setEditMode(!isEditMode);
-      spaceAudio.playClickSound(660);
-    });
-
-    function selectPlanetForEdit(idx) {
-      selectedEditIndex = idx;
-      planetGroups.forEach((g, i) => {
-        if (g.userData.selRing) g.userData.selRing.visible = isEditMode && i === idx;
-      });
-      labelElements.forEach((el, i) => {
-        el.classList.toggle("editing-selected", isEditMode && i === idx);
-      });
-      syncEditorFormFromConfig();
-    }
-
-    function syncEditorFormFromConfig() {
-      document.getElementById("ed-site-title").value = appConfig.siteTitle;
-      document.getElementById("ed-site-subtitle").value = appConfig.siteSubtitle;
-      document.getElementById("ed-show-orbits").checked = appConfig.showOrbits;
-      document.getElementById("ed-show-ship").checked = appConfig.showShip;
-      document.getElementById("ed-show-astronaut-comet").checked = appConfig.showAstronautComet !== false;
-      document.getElementById("ed-show-belt-station").checked = appConfig.showBeltStation !== false;
-      document.getElementById("ed-hide-edit-btn").checked = appConfig.hideEditButton;
-
-      const chipsWrap = document.getElementById("ed-planet-chips");
-      chipsWrap.innerHTML = "";
+    function renderEditorChips() {
+      edPlanetChips.innerHTML = "";
       appConfig.projects.forEach((p, idx) => {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "planet-chip" + (idx === selectedEditIndex ? " active" : "");
         chip.textContent = p.name;
         chip.addEventListener("click", () => selectPlanetForEdit(idx));
-        chipsWrap.appendChild(chip);
+        edPlanetChips.appendChild(chip);
       });
-
-      const proj = appConfig.projects[selectedEditIndex];
-      if (!proj) return;
-
-      document.getElementById("ed-p-name").value = proj.name;
-      document.getElementById("ed-p-tag").value = proj.tag;
-      document.getElementById("ed-p-desc").value = proj.desc;
-      document.getElementById("ed-p-features").value = (proj.features || []).join("，");
-      document.getElementById("ed-p-url").value = proj.url;
-      document.getElementById("ed-p-newtab").checked = proj.openInNewTab !== false;
-
-      document.getElementById("ed-p-x").value = proj.x;
-      document.getElementById("val-p-x").textContent = proj.x;
-      document.getElementById("ed-p-z").value = proj.z;
-      document.getElementById("val-p-z").textContent = proj.z;
-      document.getElementById("ed-p-scale").value = proj.scale || 1.0;
-      document.getElementById("val-p-scale").textContent = (proj.scale || 1.0).toFixed(2);
-      document.getElementById("ed-p-y").value = proj.y;
-      document.getElementById("val-p-y").textContent = proj.y;
-
-      document.getElementById("ed-p-biome").value = proj.baseColor;
-      document.getElementById("ed-p-rot").value = proj.rotationY || 0;
-      document.getElementById("val-p-rot").textContent = `${proj.rotationY || 0}°`;
-      document.getElementById("ed-p-building").value = proj.buildingType || "earth";
-      document.getElementById("ed-p-accent").value = proj.accentColor || "#38bdf8";
     }
 
+    function selectPlanetForEdit(idx) {
+      if (idx < 0 || idx >= appConfig.projects.length) return;
+      selectedEditIndex = idx;
+      renderEditorChips();
+      populatePlanetForm();
+      labelElements.forEach((el, i) => {
+        el.classList.toggle("editing-selected", isEditMode && i === selectedEditIndex);
+      });
+    }
+
+    function populateGlobalForm() {
+      document.getElementById("ed-site-title").value = appConfig.siteTitle;
+      document.getElementById("ed-site-subtitle").value = appConfig.siteSubtitle;
+      document.getElementById("ed-show-orbits").checked = appConfig.showOrbits !== false;
+      document.getElementById("ed-show-ship").checked = appConfig.showShip !== false;
+      document.getElementById("ed-show-astronaut-comet").checked = appConfig.showAstronautComet !== false;
+      document.getElementById("ed-show-belt-station").checked = appConfig.showBeltStation !== false;
+      document.getElementById("ed-hide-edit-btn").checked = !!appConfig.hideEditButton;
+    }
+
+    function populatePlanetForm() {
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      document.getElementById("ed-p-name").value = p.name || "";
+      document.getElementById("ed-p-tag").value = p.tag || "";
+      document.getElementById("ed-p-desc").value = p.desc || "";
+      document.getElementById("ed-p-features").value = (p.features || []).join(", ");
+      document.getElementById("ed-p-url").value = p.url || "";
+      document.getElementById("ed-p-newtab").checked = p.openInNewTab !== false;
+
+      document.getElementById("ed-p-x").value = p.x;
+      document.getElementById("val-p-x").textContent = p.x;
+      document.getElementById("ed-p-z").value = p.z;
+      document.getElementById("val-p-z").textContent = p.z;
+      document.getElementById("ed-p-scale").value = p.scale || 1;
+      document.getElementById("val-p-scale").textContent = p.scale || 1;
+      document.getElementById("ed-p-y").value = p.y || 0;
+      document.getElementById("val-p-y").textContent = p.y || 0;
+      document.getElementById("ed-p-rot").value = p.rotationY || 0;
+      document.getElementById("val-p-rot").textContent = `${p.rotationY || 0}°`;
+      document.getElementById("ed-p-biome").value = p.baseColor || "#2563eb";
+      document.getElementById("ed-p-accent").value = p.accentColor || "#38bdf8";
+      document.getElementById("ed-p-building").value = p.buildingType || "earth";
+    }
+
+    btnToggleEditor.addEventListener("click", () => {
+      isEditMode = !isEditMode;
+      btnToggleEditor.classList.toggle("active", isEditMode);
+      editorDrawer.classList.toggle("open", isEditMode);
+      if (isEditMode) {
+        populateGlobalForm();
+        selectPlanetForEdit(selectedEditIndex);
+      } else {
+        labelElements.forEach((el) => el.classList.remove("editing-selected"));
+      }
+    });
+
+    // 全域設定欄位監聽
     document.getElementById("ed-site-title").addEventListener("input", (e) => {
-      appConfig.siteTitle = e.target.value || "太陽系八大行星作品導航站";
-      applyGlobalSettings();
+      appConfig.siteTitle = e.target.value;
+      applySiteTitles();
       saveAppConfig();
     });
     document.getElementById("ed-site-subtitle").addEventListener("input", (e) => {
       appConfig.siteSubtitle = e.target.value;
-      applyGlobalSettings();
+      applySiteTitles();
       saveAppConfig();
     });
-    document.getElementById("ed-show-orbits").addEventListener("change", (e) => {
-      appConfig.showOrbits = e.target.checked;
-      applyGlobalSettings();
-      saveAppConfig();
-    });
-    document.getElementById("ed-show-ship").addEventListener("change", (e) => {
-      appConfig.showShip = e.target.checked;
-      applyGlobalSettings();
-      saveAppConfig();
-    });
-    document.getElementById("ed-show-astronaut-comet").addEventListener("change", (e) => {
-      appConfig.showAstronautComet = e.target.checked;
-      applyGlobalSettings();
-      saveAppConfig();
-    });
-    document.getElementById("ed-show-belt-station").addEventListener("change", (e) => {
-      appConfig.showBeltStation = e.target.checked;
-      applyGlobalSettings();
-      saveAppConfig();
+    ["ed-show-orbits", "ed-show-ship", "ed-show-astronaut-comet", "ed-show-belt-station"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        const keyMap = {
+          "ed-show-orbits": "showOrbits",
+          "ed-show-ship": "showShip",
+          "ed-show-astronaut-comet": "showAstronautComet",
+          "ed-show-belt-station": "showBeltStation"
+        };
+        appConfig[keyMap[id]] = e.target.checked;
+        applySceneVisibility();
+        saveAppConfig();
+      });
     });
     document.getElementById("ed-hide-edit-btn").addEventListener("change", (e) => {
       appConfig.hideEditButton = e.target.checked;
       saveAppConfig();
     });
 
+    // 單一行星屬性即時更新
     document.getElementById("ed-p-name").addEventListener("input", (e) => {
-      const proj = appConfig.projects[selectedEditIndex];
-      if (!proj) return;
-      proj.name = e.target.value || "未命名星球";
-      if (labelElements[selectedEditIndex]) labelElements[selectedEditIndex].textContent = proj.name;
-      const chips = document.querySelectorAll("#ed-planet-chips .planet-chip");
-      if (chips[selectedEditIndex]) chips[selectedEditIndex].textContent = proj.name;
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      p.name = e.target.value;
+      if (labelElements[selectedEditIndex]) labelElements[selectedEditIndex].textContent = p.name;
+      renderEditorChips();
       saveAppConfig();
     });
     document.getElementById("ed-p-tag").addEventListener("input", (e) => {
-      if (appConfig.projects[selectedEditIndex]) {
-        appConfig.projects[selectedEditIndex].tag = e.target.value;
-        saveAppConfig();
-      }
+      const p = appConfig.projects[selectedEditIndex];
+      if (p) { p.tag = e.target.value; saveAppConfig(); }
     });
     document.getElementById("ed-p-desc").addEventListener("input", (e) => {
-      if (appConfig.projects[selectedEditIndex]) {
-        appConfig.projects[selectedEditIndex].desc = e.target.value;
-        saveAppConfig();
-      }
+      const p = appConfig.projects[selectedEditIndex];
+      if (p) { p.desc = e.target.value; saveAppConfig(); }
     });
     document.getElementById("ed-p-features").addEventListener("input", (e) => {
-      if (appConfig.projects[selectedEditIndex]) {
-        appConfig.projects[selectedEditIndex].features = e.target.value
-          .split(/[,，]/)
-          .map((s) => s.trim())
-          .filter(Boolean);
+      const p = appConfig.projects[selectedEditIndex];
+      if (p) {
+        p.features = e.target.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
         saveAppConfig();
       }
     });
     document.getElementById("ed-p-url").addEventListener("input", (e) => {
-      if (appConfig.projects[selectedEditIndex]) {
-        appConfig.projects[selectedEditIndex].url = e.target.value;
-        saveAppConfig();
-      }
+      const p = appConfig.projects[selectedEditIndex];
+      if (p) { p.url = e.target.value; saveAppConfig(); }
     });
     document.getElementById("ed-p-newtab").addEventListener("change", (e) => {
-      if (appConfig.projects[selectedEditIndex]) {
-        appConfig.projects[selectedEditIndex].openInNewTab = e.target.checked;
-        saveAppConfig();
-      }
+      const p = appConfig.projects[selectedEditIndex];
+      if (p) { p.openInNewTab = e.target.checked; saveAppConfig(); }
     });
 
+    // 3D 座標與外觀滑桿
     document.getElementById("ed-p-x").addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      document.getElementById("val-p-x").textContent = val;
-      appConfig.projects[selectedEditIndex].x = val;
-      planetGroups[selectedEditIndex].position.x = val;
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      p.x = parseFloat(e.target.value);
+      document.getElementById("val-p-x").textContent = p.x;
+      planetGroups[selectedEditIndex].position.x = p.x;
       saveAppConfig();
     });
     document.getElementById("ed-p-z").addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      document.getElementById("val-p-z").textContent = val;
-      appConfig.projects[selectedEditIndex].z = val;
-      planetGroups[selectedEditIndex].position.z = val;
-      saveAppConfig();
-    });
-    document.getElementById("ed-p-scale").addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      document.getElementById("val-p-scale").textContent = val.toFixed(2);
-      appConfig.projects[selectedEditIndex].scale = val;
-      planetGroups[selectedEditIndex].scale.setScalar(val);
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      p.z = parseFloat(e.target.value);
+      document.getElementById("val-p-z").textContent = p.z;
+      planetGroups[selectedEditIndex].position.z = p.z;
       saveAppConfig();
     });
     document.getElementById("ed-p-y").addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      document.getElementById("val-p-y").textContent = val;
-      appConfig.projects[selectedEditIndex].y = val;
-      planetGroups[selectedEditIndex].userData.baseY = val;
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      p.y = parseFloat(e.target.value);
+      document.getElementById("val-p-y").textContent = p.y;
+      planetGroups[selectedEditIndex].userData.baseY = p.y;
+      saveAppConfig();
+    });
+    document.getElementById("ed-p-scale").addEventListener("input", (e) => {
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      p.scale = parseFloat(e.target.value);
+      document.getElementById("val-p-scale").textContent = p.scale;
+      planetGroups[selectedEditIndex].scale.setScalar(p.scale);
       saveAppConfig();
     });
     document.getElementById("ed-p-rot").addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      document.getElementById("val-p-rot").textContent = `${val}°`;
-      appConfig.projects[selectedEditIndex].rotationY = val;
-      planetGroups[selectedEditIndex].rotation.y = THREE.MathUtils.degToRad(val);
+      const p = appConfig.projects[selectedEditIndex];
+      if (!p) return;
+      p.rotationY = parseFloat(e.target.value);
+      document.getElementById("val-p-rot").textContent = `${p.rotationY}°`;
+      planetGroups[selectedEditIndex].rotation.y = THREE.MathUtils.degToRad(p.rotationY);
       saveAppConfig();
     });
 
-    ["ed-p-biome", "ed-p-building", "ed-p-accent"].forEach((id) => {
-      document.getElementById(id).addEventListener("change", (e) => {
-        const proj = appConfig.projects[selectedEditIndex];
-        if (!proj) return;
-        if (id === "ed-p-biome") proj.baseColor = e.target.value;
-        if (id === "ed-p-building") proj.buildingType = e.target.value;
-        if (id === "ed-p-accent") proj.accentColor = e.target.value;
+    ["ed-p-biome", "ed-p-accent", "ed-p-building"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        const p = appConfig.projects[selectedEditIndex];
+        if (!p) return;
+        p.baseColor = document.getElementById("ed-p-biome").value;
+        p.accentColor = document.getElementById("ed-p-accent").value;
+        p.buildingType = document.getElementById("ed-p-building").value;
         rebuildAllPlanets();
         saveAppConfig();
       });
     });
 
+    // 新增與刪除行星
     document.getElementById("btn-add-planet").addEventListener("click", () => {
-      const newNum = appConfig.projects.length + 1;
-      const angle = Math.random() * Math.PI * 2;
+      const idx = appConfig.projects.length + 1;
+      const angle = idx * 0.85;
       appConfig.projects.push({
-        id: "p_" + Date.now(),
-        buildingType: "saturn",
-        tag: `第 ${newNum} 軌道 · 矮行星 / 衛星`,
-        name: `新作品星球 ${newNum}`,
-        desc: "點擊右側編輯器即可自訂這顆行星的介紹文字、連結與八大行星外觀。",
-        features: ["支援即時 3D 預覽編輯", "可自由拖曳調整星系座標"],
+        id: `planet_${Date.now()}`,
+        buildingType: "earth",
+        tag: `第 ${idx} 軌道 · 新星系作品`,
+        name: `新作品星球 #${idx}`,
+        desc: "在星系編輯器中自訂此行星的作品簡介與網址連結。",
+        features: ["支援即時 3D 互動預覽", "自訂軌道與星球外觀"],
         url: "#",
         openInNewTab: true,
-        x: Math.round(Math.cos(angle) * 14 * 2) / 2,
-        y: 0.3,
-        z: Math.round(Math.sin(angle) * 14 * 2) / 2,
+        x: Math.round(Math.cos(angle) * 12 * 2) / 2,
+        y: 0.4,
+        z: Math.round(Math.sin(angle) * 12 * 2) / 2,
         scale: 1.0,
         rotationY: 0,
         baseColor: "#2563eb",
         accentColor: "#38bdf8"
       });
-      selectedEditIndex = appConfig.projects.length - 1;
       rebuildAllPlanets();
-      syncEditorFormFromConfig();
+      selectPlanetForEdit(appConfig.projects.length - 1);
       saveAppConfig();
-      showToast("✨ 已新增行星");
+      showToast("✨ 已新增作品星球");
     });
 
     document.getElementById("btn-delete-planet").addEventListener("click", () => {
       if (appConfig.projects.length <= 1) {
-        showToast("⚠️ 至少需保留一座星球");
+        showToast("⚠️ 至少需保留一顆行星");
         return;
       }
       appConfig.projects.splice(selectedEditIndex, 1);
       selectedEditIndex = Math.max(0, selectedEditIndex - 1);
       rebuildAllPlanets();
-      syncEditorFormFromConfig();
+      selectPlanetForEdit(selectedEditIndex);
       saveAppConfig();
-      showToast("🗑️ 已刪除選取的星球");
+      showToast("🗑️ 已刪除選取的行星");
     });
 
+    // 匯出成品 HTML（直接把最新 appConfig 寫入 DEFAULT_CONFIG）
+    document.getElementById("btn-download-html").addEventListener("click", () => {
+      let htmlSource = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const configJson = JSON.stringify(appConfig, null, 6);
+      const pattern = /\/\/ \[CONFIG_START\][\s\S]*?\/\/ \[CONFIG_END\]/;
+      const replacement = `// [CONFIG_START]\n    const DEFAULT_CONFIG = ${configJson};\n    // [CONFIG_END]`;
+
+      if (pattern.test(htmlSource)) {
+        htmlSource = htmlSource.replace(pattern, replacement);
+      }
+
+      const blob = new Blob([htmlSource], { type: "text/html;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("⬇️ 已下載最新成品 index.html");
+    });
+
+    // 匯出 / 匯入 JSON 設定檔與全部還原
     document.getElementById("btn-export-json").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(appConfig, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "galaxy_config.json";
+      a.download = "solar_system_config.json";
       a.click();
-      showToast("📥 已匯出設定檔");
+      URL.revokeObjectURL(a.href);
+      showToast("📥 已匯出 JSON 設定檔");
     });
 
     const importInput = document.getElementById("import-json-input");
     document.getElementById("btn-import-json").addEventListener("click", () => importInput.click());
     importInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = () => {
         try {
-          const imported = JSON.parse(ev.target.result);
+          const imported = JSON.parse(reader.result);
           if (imported && Array.isArray(imported.projects)) {
-            appConfig = imported;
-            selectedEditIndex = 0;
-            rebuildAllPlanets();
-            applyGlobalSettings();
-            syncEditorFormFromConfig();
+            appConfig = Object.assign({}, DEFAULT_CONFIG, imported);
             saveAppConfig();
-            showToast("✅ 設定檔匯入成功");
+            applySiteTitles();
+            applySceneVisibility();
+            rebuildAllPlanets();
+            populateGlobalForm();
+            selectPlanetForEdit(0);
+            showToast("✅ 已成功匯入設定檔");
           }
         } catch (err) {
           showToast("❌ 設定檔格式錯誤");
@@ -2950,105 +2772,17 @@
     document.getElementById("btn-reset-all").addEventListener("click", () => {
       localStorage.removeItem(STORAGE_KEY);
       appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
-      selectedEditIndex = 0;
+      applySiteTitles();
+      applySceneVisibility();
       rebuildAllPlanets();
-      applyGlobalSettings();
-      syncEditorFormFromConfig();
-      showToast("🔄 已還原成預設星系");
-    });
-
-    // 【強化版】一鍵下載完整成品 HTML（使用明確錨點註解，重複下載 100% 精準同步最新設定）
-    document.getElementById("btn-download-html").addEventListener("click", () => {
-      const wasOpen = isEditMode;
-      if (wasOpen) {
-        editorDrawer.classList.remove("open");
-        btnToggleEditor.classList.remove("active");
-        btnToggleEditor.textContent = "🛠️ 編輯模式";
-      }
-
-      // 複製目前文件並清理動態元素與外掛殘留節點
-      const clonedDoc = document.documentElement.cloneNode(true);
-      const canvasEl = clonedDoc.querySelector("#canvas-container");
-      if (canvasEl) canvasEl.innerHTML = "";
-      const labelsEl = clonedDoc.querySelector("#labels-layer");
-      if (labelsEl) labelsEl.innerHTML = "";
-
-      // 移除常見瀏覽器擴充套件動態插入的節點
-      clonedDoc.querySelectorAll("#UMS_TOOLTIP, #trend_notification_app, umsdataelement, #tmtoolbar_manual_rating_injected, #UMSSendDataEventElement, #immersive-translate-browser-popup").forEach(n => n.remove());
-
-      let rawHtml = "<!DOCTYPE html>\n" + clonedDoc.outerHTML;
-
-      // 透過明確錨點註解替換最新設定
-      const configString = JSON.stringify(appConfig, null, 6);
-      rawHtml = rawHtml.replace(
-        /\/\/ \[CONFIG_START\][\s\S]*?\/\/ \[CONFIG_END\]/,
-        `// [CONFIG_START]\n    const DEFAULT_CONFIG = ${configString};\n    // [CONFIG_END]`
-      );
-
-      const blob = new Blob([rawHtml], { type: "text/html;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "index.html";
-      a.click();
-
-      if (wasOpen) {
-        editorDrawer.classList.add("open");
-        btnToggleEditor.classList.add("active");
-        btnToggleEditor.textContent = "👁️ 返回訪客預覽";
-      }
-      showToast("🚀 已下載最新成品 index.html，可直接上傳 GitHub Pages！");
+      populateGlobalForm();
+      selectPlanetForEdit(0);
+      showToast("🔄 已全部還原成預設星系");
     });
 
     /**
      * ==========================================================================
-     * 頂部 HUD 按鈕事件綁定
-     * ==========================================================================
-     */
-    document.querySelectorAll(".hud-btn[data-theme]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".hud-btn[data-theme]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        applyLightTheme(btn.dataset.theme);
-        spaceAudio.playClickSound(600);
-      });
-    });
-
-    const btnCruise = document.getElementById("btn-cruise");
-    btnCruise.addEventListener("click", () => {
-      isAutoCruise = !isAutoCruise;
-      btnCruise.classList.toggle("active", isAutoCruise);
-      btnCruise.textContent = isAutoCruise ? "🛸 自動巡航：開" : "🛸 自動巡航：關";
-      spaceAudio.playClickSound(550);
-    });
-
-    const btnAudio = document.getElementById("btn-audio");
-    btnAudio.addEventListener("click", () => {
-      const enabled = spaceAudio.toggle();
-      btnAudio.classList.toggle("active", enabled);
-      btnAudio.textContent = enabled ? "🔊 太空音效：開" : "🔇 太空音效：關";
-    });
-
-    let panoramaResetTimer = null;
-    document.getElementById("btn-panorama").addEventListener("click", () => {
-      spaceAudio.playClickSound(587.33);
-      if (isModalOpen) {
-        closeModal();
-        return;
-      }
-      cameraFocusTarget = {
-        camPos: defaultCamPos.clone(),
-        lookAt: defaultTarget.clone()
-      };
-      clearTimeout(panoramaResetTimer);
-      panoramaResetTimer = setTimeout(() => {
-        if (!isModalOpen) cameraFocusTarget = null;
-      }, 1150);
-      showToast("🔭 已恢復太陽系全景視角");
-    });
-
-    /**
-     * ==========================================================================
-     * 視窗縮放 RWD 自適應與主渲染迴圈 (60fps)
+     * 主動畫迴圈與視窗自適應
      * ==========================================================================
      */
     window.addEventListener("resize", () => {
@@ -3061,165 +2795,116 @@
 
     function animate() {
       requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
       const elapsed = clock.getElapsedTime();
 
-      coreMesh.rotation.y = elapsed * 0.16;
-      sunPlasmaLayer.rotation.y = -elapsed * 0.24;
-      sunPlasmaLayer.rotation.z = elapsed * 0.11;
-      const haloScale = 13.5 + Math.sin(elapsed * 2.2) * 0.65;
+      // 太陽自轉與日冕脈動
+      coreMesh.rotation.y += dt * 0.16;
+      sunPlasmaLayer.rotation.y -= dt * 0.24;
+      sunPlasmaLayer.rotation.z += dt * 0.08;
+      const haloScale = 13.5 + Math.sin(elapsed * 2.2) * 0.5;
       sunHalo.scale.set(haloScale, haloScale, 1);
 
+      // 星球自轉、雲層、月球公轉
+      animatedProps.forEach((item) => {
+        if (item.mesh) item.mesh.rotation.y += dt * item.rotSpeed;
+      });
+
+      // 行星懸浮上下律動與 3D -> 2D 懸浮標籤投影
       planetGroups.forEach((group, idx) => {
         const { baseY, phase } = group.userData;
-        group.position.y = baseY + Math.sin(elapsed * 1.5 + phase) * 0.24;
+        const isHovered = !isModalOpen && hoveredPlanetIdx === idx;
+        group.userData.currentHoverBoost += ((isHovered ? 1 : 0) - group.userData.currentHoverBoost) * 0.14;
+        const boost = group.userData.currentHoverBoost;
+
+        const baseScale = (appConfig.projects[idx] && appConfig.projects[idx].scale) || 1.0;
+        group.scale.setScalar(baseScale * (1 + boost * 0.16));
+        group.position.y = baseY + Math.sin(elapsed * 1.5 + phase) * 0.24 + boost * 0.45;
 
         const labelOffsetY = 2.1 * (group.scale.y || 1);
         const labelPos = group.position.clone().add(new THREE.Vector3(0, labelOffsetY, 0));
         labelPos.project(camera);
 
         const el = labelElements[idx];
+        if (!el) return;
+        el.classList.toggle("hovered", isHovered);
         if (labelPos.z > 1 || isModalOpen) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
         } else {
-          const x = (labelPos.x * 0.5 + 0.5) * window.innerWidth;
-          const y = (-labelPos.y * 0.5 + 0.5) * window.innerHeight;
-          el.style.left = `${x}px`;
-          el.style.top = `${y}px`;
+          const sx = (labelPos.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-(labelPos.y * 0.5) + 0.5) * window.innerHeight;
           el.style.opacity = "1";
           el.style.pointerEvents = "auto";
+          el.style.left = `${sx}px`;
+          el.style.top = `${sy}px`;
         }
       });
 
-      animatedProps.forEach((item) => {
-        if (item.rotY) item.mesh.rotation.y += item.rotY;
-        if (item.bounce) {
-          item.mesh.position.y = item.baseY + Math.abs(Math.sin(elapsed * 3.5)) * 0.45;
-        }
-      });
-
+      // 巡邏飛船繞行與雷射更新
       if (appConfig.showShip) {
-        const shipAngle = elapsed * 0.38;
-        const shipRadius = 16.5;
+        const shipAngle = elapsed * 0.48;
         const nextAngle = shipAngle + 0.05;
         shipGroup.position.set(
-          Math.cos(shipAngle) * shipRadius,
-          4.2 + Math.sin(elapsed * 1.4) * 0.7,
-          Math.sin(shipAngle) * shipRadius
+          Math.cos(shipAngle) * 11.5,
+          2.6 + Math.sin(elapsed * 2.1) * 0.45,
+          Math.sin(shipAngle) * 11.5
         );
         shipGroup.lookAt(
-          Math.cos(nextAngle) * shipRadius,
-          4.2 + Math.sin((elapsed + 0.1) * 1.4) * 0.7,
-          Math.sin(nextAngle) * shipRadius
+          Math.cos(nextAngle) * 11.5,
+          2.6 + Math.sin((elapsed + 0.1) * 2.1) * 0.45,
+          Math.sin(nextAngle) * 11.5
         );
       }
 
-      for (let i = activeLasers.length - 1; i >= 0; i--) {
-        const laser = activeLasers[i];
-        laser.position.add(laser.userData.velocity);
-        laser.userData.life--;
-        if (laser.userData.life <= 0) {
-          scene.remove(laser);
-          activeLasers.splice(i, 1);
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        l.life -= dt;
+        l.mesh.position.addScaledVector(l.dir, dt * 32);
+        if (l.life <= 0) {
+          scene.remove(l.mesh);
+          lasers.splice(i, 1);
         }
       }
 
-      if (appConfig.showAstronautComet !== false) {
-        const astroAngle = elapsed * 0.14 + 1.2;
-        astronautGroup.position.set(
-          Math.cos(astroAngle) * 11.4,
-          2.0 + Math.sin(elapsed * 1.3) * 0.55,
-          Math.sin(astroAngle) * 11.4
-        );
-        astroLeftArm.rotation.x = -0.3 + Math.sin(elapsed * 2.4) * 0.25;
-        astroRightArm.rotation.x = -0.4 - Math.sin(elapsed * 2.4) * 0.25;
+      // 漂浮太空人與彗星動態
+      if (appConfig.showAstronautComet) {
+        astronaut.rotation.x += dt * 0.4;
+        astronaut.rotation.y += dt * 0.55;
+        astronaut.position.y = 3.2 + Math.sin(elapsed * 1.4) * 0.5;
 
-        if (astroFlipProgress > 0) {
-          astroFlipProgress += 0.045;
-          astronautGroup.rotation.x = astroFlipProgress * Math.PI * 2;
-          astronautGroup.rotation.z = Math.sin(astroFlipProgress * Math.PI) * 0.4;
-          if (astroFlipProgress >= 1) {
-            astroFlipProgress = 0;
-            astronautGroup.rotation.x = 0;
-            astronautGroup.rotation.z = 0;
-          }
-        } else {
-          astronautGroup.rotation.y = elapsed * 0.35;
-          astronautGroup.rotation.z = Math.sin(elapsed * 0.9) * 0.18;
-        }
-
-        const cAngle = elapsed * 0.26;
-        const cx = Math.cos(cAngle) * 24.5;
-        const cz = Math.sin(cAngle) * 15.5;
-        const cy = Math.sin(cAngle) * 6.8 + 1.5;
-        cometGroup.position.set(cx, cy, cz);
-        cometCore.rotation.x += 0.03;
-        cometCore.rotation.y += 0.04;
-
-        const awayFromSun = cometGroup.position.clone().normalize();
-        cometTailPivot.lookAt(cometGroup.position.clone().add(awayFromSun));
-
-        const distToSun = cometGroup.position.length();
-        const tailStretch = Math.max(0.65, Math.min(1.5, 22 / distToSun));
-        cometTailPivot.scale.set(1, 1, tailStretch);
+        const cAngle = -elapsed * 0.32;
+        const cNext = cAngle - 0.05;
+        cometGroup.position.set(Math.cos(cAngle) * 21, 5.2, Math.sin(cAngle) * 21);
+        cometGroup.lookAt(Math.cos(cNext) * 21, 5.2, Math.sin(cNext) * 21);
       }
 
-      for (let i = wishParticles.length - 1; i >= 0; i--) {
-        const p = wishParticles[i];
-        p.position.add(p.userData.vel);
-        p.rotation.x += 0.12;
-        p.rotation.y += 0.15;
-        p.userData.life--;
-        p.material.opacity = Math.max(0, p.userData.life / 55);
-        if (p.userData.life <= 0) {
-          scene.remove(p);
-          wishParticles.splice(i, 1);
-        }
+      // 太空站旋轉
+      if (appConfig.showBeltStation) {
+        stRing.rotation.z += dt * 0.75;
+        stationGroup.position.y = 4.5 + Math.sin(elapsed * 1.1) * 0.35;
       }
 
-      if (appConfig.showBeltStation !== false) {
-        const stAngle = -elapsed * 0.12 + 2.4;
-        stationGroup.position.set(
-          Math.cos(stAngle) * 19.6,
-          3.4 + Math.cos(elapsed * 1.1) * 0.35,
-          Math.sin(stAngle) * 19.6
-        );
-        stationGroup.rotation.y = -stAngle;
-        beaconLight.visible = Math.floor(elapsed * 3) % 2 === 0;
-
-        if (elapsed > nextShootingStarTime) {
-          spawnShootingStar();
-          nextShootingStarTime = elapsed + 3.5 + Math.random() * 4.5;
-        }
-      }
-
-      for (let i = shootingStars.length - 1; i >= 0; i--) {
-        const s = shootingStars[i];
-        s.position.add(s.userData.vel);
-        s.userData.life--;
-        s.material.opacity = Math.max(0, s.userData.life / 45);
-        if (s.userData.life <= 0) {
-          scene.remove(s);
-          shootingStars.splice(i, 1);
-        }
-      }
-
-      if (cameraFocusTarget) {
-        controls.autoRotate = false;
-        camera.position.lerp(cameraFocusTarget.camPos, 0.07);
-        controls.target.lerp(cameraFocusTarget.lookAt, 0.08);
+      // 攝影機平滑對焦或自動巡航
+      if (isModalOpen && focusCamPos && focusTargetPos) {
+        camera.position.lerp(focusCamPos, 0.06);
+        controls.target.lerp(focusTargetPos, 0.08);
       } else {
-        controls.autoRotate = isAutoCruise && !isModalOpen;
-        controls.autoRotateSpeed = 0.85;
-        starField.rotation.y = elapsed * 0.015 + mouseParallax.x * 0.04;
-        starField.rotation.x = mouseParallax.y * 0.03;
+        controls.autoRotate = isAutoCruise && !isEditMode && draggingPlanetIdx === -1;
+        controls.autoRotateSpeed = 0.45;
       }
 
       controls.update();
       renderer.render(scene, camera);
     }
 
-    animate();
+    // 啟動初始化
+    window.onload = function () {
+      applySiteTitles();
+      applySceneVisibility();
+      rebuildAllPlanets();
+      animate();
+    };
   </script>
 </body>
 </html>
