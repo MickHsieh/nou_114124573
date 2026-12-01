@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>專注番茄鐘工作站｜沉浸式心流計時器</title>
+  <!-- 引入 Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 引入 Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ==========================================================================
+       全域與主題動態漸層樣式
+       ========================================================================== */
+    :root {
+      --ring-color: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at top center, #0f172a 0%, #090d16 65%, #030712 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 模式主題切換過渡 */
+    body.mode-focus {
+      --ring-color: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      background: radial-gradient(circle at top center, #0c243c 0%, #090d16 65%, #030712 100%);
+    }
+
+    body.mode-short {
+      --ring-color: #34d399;
+      --accent-glow: rgba(52, 211, 153, 0.35);
+      background: radial-gradient(circle at top center, #063729 0%, #090d16 65%, #030712 100%);
+    }
+
+    body.mode-long {
+      --ring-color: #c084fc;
+      --accent-glow: rgba(192, 132, 252, 0.35);
+      background: radial-gradient(circle at top center, #261447 0%, #090d16 65%, #030712 100%);
+    }
+
+    /* SVG 圓環進度條平滑動畫 */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.35s linear, stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      stroke: var(--ring-color);
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+    }
+
+    /* 音量滑桿美化 */
+    input[type="range"] {
+      accent-color: var(--ring-color);
+    }
+
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="mode-focus pb-14">
+
+  <!-- 頂部通知小提示 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+    <div id="toast-msg" class="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-800/95 text-white border border-white/15 shadow-xl backdrop-blur-md">
+      已更新設定
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       頂部導覽列與設定按鈕
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-slate-950/70 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-lg shadow-md shadow-sky-500/25">
+          🍅
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">專注番茄鐘工作站</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">天王星軌道 · 沉浸式心流與白噪音空間</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 今日番茄統計膠囊 -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-white/5 border border-white/10 text-xs font-semibold">
+          <span>🍅 今日完成：</span>
+          <span id="header-today-count" class="text-sky-400 font-extrabold text-sm">0</span>
+          <span class="text-slate-400 hidden sm:inline">顆</span>
+        </div>
+
+        <!-- 時間自訂設定按鈕 -->
+        <button id="btn-open-settings" type="button" class="px-3.5 py-2 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">時長設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       主要工作區：左側圓環計時器 + 右側環境音效與任務清單
+       ===================================================================== -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側（7 欄）：番茄鐘核心計時器與專注統計 -->
+    <section class="lg:col-span-7 space-y-5">
+      <div class="bg-slate-900/75 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl flex flex-col items-center">
+
+        <!-- 模式切換頁籤（專注 / 短休息 / 長休息） -->
+        <div class="inline-flex p-1.5 rounded-2xl bg-slate-950/80 border border-white/10 mb-6" role="tablist">
+          <button type="button" data-mode="focus" class="mode-tab px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 shadow-sm transition cursor-pointer">
+            🎯 深度專注
+          </button>
+          <button type="button" data-mode="short" class="mode-tab px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer">
+            ☕ 短暫休息
+          </button>
+          <button type="button" data-mode="long" class="mode-tab px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer">
+            🌿 長時間放鬆
+          </button>
+        </div>
+
+        <!-- 當前正在進行的任務提示 -->
+        <div id="active-task-banner" class="mb-4 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300 flex items-center gap-2 max-w-full">
+          <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
+          <span id="active-task-label" class="truncate">尚未指定專注任務（可於右側點選任務）</span>
+        </div>
+
+        <!-- SVG 圓環倒數計時器 -->
+        <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2">
+          <svg class="w-full h-full" viewBox="0 0 260 260">
+            <!-- 底層軌道環 -->
+            <circle
+              cx="130"
+              cy="130"
+              r="114"
+              fill="transparent"
+              stroke="rgba(255, 255, 255, 0.08)"
+              stroke-width="10"
+            />
+            <!-- 動態進度環 -->
+            <circle
+              id="progress-ring"
+              class="progress-ring-circle"
+              cx="130"
+              cy="130"
+              r="114"
+              fill="transparent"
+              stroke-width="10"
+              stroke-linecap="round"
+              stroke-dasharray="716.28"
+              stroke-dashoffset="0"
+            />
+          </svg>
+
+          <!-- 中央倒數時間文字 -->
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span id="timer-display" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white">
+              25:00
+            </span>
+            <span id="timer-status-text" class="text-xs font-medium text-slate-400 mt-2 tracking-wider">
+              準備開始專注循環
+            </span>
+            <span id="cycle-indicator" class="mt-2 px-2.5 py-0.5 rounded-full bg-white/5 text-[11px] text-slate-400">
+              第 1 / 4 輪專注
+            </span>
+          </div>
+        </div>
+
+        <!-- 主控制按鈕列：開始／暫停、重置、跳過本輪 -->
+        <div class="flex items-center justify-center gap-3 mt-6 w-full max-w-sm">
+          <button
+            id="btn-reset"
+            type="button"
+            title="重設目前倒數"
+            class="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition active:scale-95 cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+
+          <button
+            id="btn-start-pause"
+            type="button"
+            class="flex-1 py-3.5 px-6 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-base tracking-wide shadow-lg shadow-sky-500/25 transition active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span id="start-icon">▶</span>
+            <span id="start-text">開始專注</span>
+          </button>
+
+          <button
+            id="btn-skip"
+            type="button"
+            title="直接結束本階段並切換下一輪"
+            class="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition active:scale-95 cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 近 7 日專注統計視覺化條狀圖 -->
+      <div class="bg-slate-900/75 border border-white/10 rounded-3xl p-5 sm:p-6 backdrop-blur-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">近 7 日專注紀錄</h2>
+            <p class="text-xs text-slate-400">累計完成 <strong id="total-focus-minutes" class="text-sky-400">0</strong> 分鐘深度專注</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 text-slate-400">自動儲存於本機</span>
+        </div>
+
+        <div id="weekly-chart" class="grid grid-cols-7 gap-2 items-end h-28 pt-4">
+          <!-- 由 JS 動態生成 7 日長條圖 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側（5 欄）：環境專注白噪音 + 專注待辦清單 -->
+    <aside class="lg:col-span-5 space-y-5">
+
+      <!-- 1. 內建 Web Audio API 專注環境白噪音混音器 -->
+      <div class="bg-slate-900/75 border border-white/10 rounded-3xl p-5 sm:p-6 backdrop-blur-xl">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+              <span>🎧</span>
+              <span>專注環境音效（免網路音源）</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">即時演算法合成白噪音，阻隔外界干擾</p>
+          </div>
+          <button id="btn-noise-stop" type="button" class="text-xs px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer">
+            全部靜音
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <button type="button" data-noise="space" class="noise-btn flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold transition cursor-pointer">
+            <span class="text-xl mb-1">🌌</span>
+            <span>深空低頻</span>
+          </button>
+          <button type="button" data-noise="rain" class="noise-btn flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold transition cursor-pointer">
+            <span class="text-xl mb-1">🌧️</span>
+            <span>窗外細雨</span>
+          </button>
+          <button type="button" data-noise="cafe" class="noise-btn flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold transition cursor-pointer">
+            <span class="text-xl mb-1">☕</span>
+            <span>暖流白噪</span>
+          </button>
+        </div>
+
+        <!-- 音量調節滑桿 -->
+        <div class="flex items-center gap-3 bg-slate-950/60 px-3.5 py-2.5 rounded-2xl border border-white/5">
+          <span class="text-xs text-slate-400 shrink-0">🔈 音量</span>
+          <input id="noise-volume" type="range" min="0" max="100" value="45" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+          <span id="noise-vol-text" class="text-xs font-semibold text-slate-300 w-9 text-right">45%</span>
+        </div>
+      </div>
+
+      <!-- 2. 專注待辦任務清單 -->
+      <div class="bg-slate-900/75 border border-white/10 rounded-3xl p-5 sm:p-6 backdrop-blur-xl flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <span>📝</span>
+            <span>本輪專注任務清單</span>
+          </h2>
+          <button id="btn-clear-done-tasks" type="button" class="text-xs text-slate-400 hover:text-rose-400 transition cursor-pointer">
+            清除已完成
+          </button>
+        </div>
+
+        <!-- 新增任務輸入表單 -->
+        <form id="task-form" class="flex gap-2 mb-4">
+          <input
+            type="text"
+            id="task-input"
+            maxlength="45"
+            placeholder="輸入想專注完成的事項..."
+            class="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-950/75 border border-white/10 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
+          />
+          <select id="task-est" title="預估番茄數" class="px-2.5 py-2.5 text-xs bg-slate-950/75 border border-white/10 rounded-2xl text-slate-200 focus:outline-none">
+            <option value="1">1 🍅</option>
+            <option value="2">2 🍅</option>
+            <option value="3">3 🍅</option>
+            <option value="4">4 🍅</option>
+          </select>
+          <button type="submit" class="px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm transition shrink-0 cursor-pointer">
+            新增
+          </button>
+        </form>
+
+        <!-- 任務列表 -->
+        <div id="task-list" class="space-y-2 max-h-[310px] overflow-y-auto pr-1">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =====================================================================
+       自訂時長設定彈窗（取代原生 prompt）
+       ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-slate-900 border border-white/15 rounded-3xl p-6 shadow-2xl animate-in">
+      <h3 class="text-lg font-extrabold mb-1">⚙️ 番茄鐘時長設定</h3>
+      <p class="text-xs text-slate-400 mb-5">自訂各階段分鐘數（儲存後立即套用）</p>
+
+      <div class="space-y-4 mb-6">
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span>🎯 深度專注時長（分鐘）</span>
+            <span id="lbl-set-focus" class="text-sky-400">25 分</span>
+          </label>
+          <input id="set-focus" type="range" min="5" max="60" step="5" value="25" class="w-full" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span>☕ 短暫休息時長（分鐘）</span>
+            <span id="lbl-set-short" class="text-emerald-400">5 分</span>
+          </label>
+          <input id="set-short" type="range" min="1" max="20" step="1" value="5" class="w-full" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span>🌿 長時間放鬆時長（分鐘）</span>
+            <span id="lbl-set-long" class="text-purple-400">15 分</span>
+          </label>
+          <input id="set-long" type="range" min="10" max="45" step="5" value="15" class="w-full" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button id="btn-close-settings" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold transition cursor-pointer">
+          取消
+        </button>
+        <button id="btn-save-settings" type="button" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer">
+          儲存並套用
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 專注番茄鐘工作站 - 核心計時邏輯、Web Audio 合成白噪音與任務統計
+     * ==========================================================================
+     */
+    const STORAGE_KEYS = {
+      SETTINGS: "pomodoro_station_settings_v1",
+      TASKS: "pomodoro_station_tasks_v1",
+      HISTORY: "pomodoro_station_history_v1"
+    };
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 114; // 716.28
+
+    // 預設設定
+    let settings = {
+      focus: 25,
+      short: 5,
+      long: 15
+    };
+
+    // 狀態變數
+    let currentMode = "focus"; // "focus" | "short" | "long"
+    let totalSeconds = settings.focus * 60;
+    let remainingSeconds = totalSeconds;
+    let isRunning = false;
+    let timerId = null;
+    let completedFocusInRound = 0; // 每 4 輪進入一次長休息
+    let activeTaskId = null;
+    let tasks = [];
+    let dailyHistory = {}; // { "2026-12-01": { count: 3, minutes: 75 } }
+
+    function getTodayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    // ==========================================================================
+    // Web Audio API 演算法白噪音與提示音效引擎（無外部音檔）
+    // ==========================================================================
+    const ambientAudio = {
+      ctx: null,
+      activeType: null,
+      masterGain: null,
+      sourceNodes: [],
+      volume: 0.45,
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      },
+
+      stopAll() {
+        this.sourceNodes.forEach((node) => {
+          try { node.stop(); } catch (e) {}
+          try { node.disconnect(); } catch (e) {}
+        });
+        this.sourceNodes = [];
+        this.activeType = null;
+        updateNoiseUI();
+      },
+
+      playNoise(type) {
+        if (this.activeType === type) {
+          this.stopAll();
+          return;
+        }
+        this.stopAll();
+        this.ensureCtx();
+        if (!this.ctx) return;
+
+        this.activeType = type;
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.volume * 0.35, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+
+        if (type === "space") {
+          // 深空低頻雙振盪器共鳴
+          [55, 82.41].forEach((freq) => {
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            filter.type = "lowpass";
+            filter.frequency.value = 160;
+            osc.connect(filter);
+            filter.connect(this.masterGain);
+            osc.start();
+            this.sourceNodes.push(osc);
+          });
+        } else {
+          // 產生 3 秒緩衝區白噪音，再透過不同濾波器模擬「細雨」與「暖流粉紅噪音」
+          const bufferSize = this.ctx.sampleRate * 3;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            if (type === "cafe") {
+              // 布朗/粉紅暖流低頻濾波
+              data[i] = (lastOut + 0.04 * white) / 1.04;
+              lastOut = data[i];
+              data[i] *= 2.8;
+            } else {
+              // 細雨白噪音
+              data[i] = white * 0.55;
+            }
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = type === "rain" ? "bandpass" : "lowpass";
+          filter.frequency.value = type === "rain" ? 950 : 420;
+          filter.Q.value = type === "rain" ? 0.7 : 1.0;
+
+          noise.connect(filter);
+          filter.connect(this.masterGain);
+          noise.start();
+          this.sourceNodes.push(noise);
+        }
+
+        updateNoiseUI();
+      },
+
+      setVolume(val0to100) {
+        this.volume = val0to100 / 100;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume * 0.35, this.ctx.currentTime, 0.08);
+        }
+      },
+
+      playChime(isFocusFinished = true) {
+        this.ensureCtx();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = isFocusFinished ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 523.25];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.16, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.55);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.56);
+        });
+      }
+    };
+
+    // ==========================================================================
+    // 輔助工具函式
+    // ==========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS));
+        if (s && s.focus) settings = s;
+      } catch (e) {}
+
+      try {
+        const t = JSON.parse(localStorage.getItem(STORAGE_KEYS.TASKS));
+        if (Array.isArray(t)) {
+          tasks = t;
+        } else {
+          // 預設範例任務
+          tasks = [
+            { id: "t1", title: "完成行動網頁製作與應用作業", est: 2, doneCount: 1, completed: false },
+            { id: "t2", title: "整理本週上課筆記與重點", est: 1, doneCount: 0, completed: false }
+          ];
+          saveTasks();
+        }
+      } catch (e) {
+        tasks = [];
+      }
+
+      try {
+        const h = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY));
+        if (h && typeof h === "object") dailyHistory = h;
+      } catch (e) {
+        dailyHistory = {};
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+    }
+
+    function saveHistory() {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(dailyHistory));
+    }
+
+    // ==========================================================================
+    // 計時器畫面更新與模式切換
+    // ==========================================================================
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
+      const secs = String(remainingSeconds % 60).padStart(2, "0");
+      const timeStr = `${mins}:${secs}`;
+
+      document.getElementById("timer-display").textContent = timeStr;
+      document.title = isRunning ? `(${timeStr}) 專注番茄鐘工作站` : "專注番茄鐘工作站｜沉浸式心流計時器";
+
+      // 更新 SVG 圓環進度
+      const progress = totalSeconds > 0 ? (totalSeconds - remainingSeconds) / totalSeconds : 0;
+      const offset = RING_CIRCUMFERENCE * progress;
+      document.getElementById("progress-ring").style.strokeDashoffset = String(offset);
+    }
+
+    function switchMode(newMode, autoStart = false) {
+      pauseTimer();
+      currentMode = newMode;
+      totalSeconds = settings[newMode] * 60;
+      remainingSeconds = totalSeconds;
+
+      // 更新 body 主題色系
+      document.body.classList.remove("mode-focus", "mode-short", "mode-long");
+      document.body.classList.add(`mode-${newMode}`);
+
+      // 更新模式分頁按鈕樣式
+      document.querySelectorAll(".mode-tab").forEach((btn) => {
+        const isCurrent = btn.dataset.mode === newMode;
+        if (isCurrent) {
+          const bgClass =
+            newMode === "focus"
+              ? "bg-sky-500 text-slate-950"
+              : newMode === "short"
+              ? "bg-emerald-400 text-slate-950"
+              : "bg-purple-400 text-slate-950";
+          btn.className = `mode-tab px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold ${bgClass} shadow-sm transition cursor-pointer`;
+        } else {
+          btn.className = "mode-tab px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer";
+        }
+      });
+
+      // 更新主按鈕配色
+      const startBtn = document.getElementById("btn-start-pause");
+      startBtn.className =
+        newMode === "focus"
+          ? "flex-1 py-3.5 px-6 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-base tracking-wide shadow-lg shadow-sky-500/25 transition active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+          : newMode === "short"
+          ? "flex-1 py-3.5 px-6 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-base tracking-wide shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+          : "flex-1 py-3.5 px-6 rounded-2xl bg-purple-400 hover:bg-purple-300 text-slate-950 font-extrabold text-base tracking-wide shadow-lg shadow-purple-500/25 transition active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2";
+
+      const statusMap = {
+        focus: "準備開始深度專注",
+        short: "閉目養神、喝口水休息一下",
+        long: "徹底離開螢幕伸展放鬆吧"
+      };
+      document.getElementById("timer-status-text").textContent = statusMap[newMode];
+      updateTimerDisplay();
+
+      if (autoStart) startTimer();
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      document.getElementById("start-icon").textContent = "⏸";
+      document.getElementById("start-text").textContent = "暫停計時";
+      document.getElementById("timer-status-text").textContent =
+        currentMode === "focus" ? "🔥 專注進行中，保持心流..." : "🌿 休息時間進行中...";
+
+      timerId = setInterval(() => {
+        remainingSeconds--;
+        updateTimerDisplay();
+
+        if (remainingSeconds <= 0) {
+          handlePhaseComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      document.getElementById("start-icon").textContent = "▶";
+      document.getElementById("start-text").textContent = currentMode === "focus" ? "開始專注" : "開始休息";
+    }
+
+    function handlePhaseComplete() {
+      pauseTimer();
+
+      if (currentMode === "focus") {
+        ambientAudio.playChime(true);
+        completedFocusInRound++;
+
+        // 寫入今日完成統計
+        const today = getTodayStr();
+        if (!dailyHistory[today]) dailyHistory[today] = { count: 0, minutes: 0 };
+        dailyHistory[today].count += 1;
+        dailyHistory[today].minutes += settings.focus;
+        saveHistory();
+
+        // 若有選中任務，增加該任務完成番茄數
+        if (activeTaskId) {
+          const task = tasks.find((t) => t.id === activeTaskId);
+          if (task) {
+            task.doneCount = (task.doneCount || 0) + 1;
+            if (task.doneCount >= task.est) task.completed = true;
+            saveTasks();
+          }
+        }
+
+        renderTasks();
+        renderWeeklyStats();
+
+        const roundNum = (completedFocusInRound % 4) + 1;
+        document.getElementById("cycle-indicator").textContent = `第 ${roundNum} / 4 輪專注`;
+
+        // 每滿 4 顆番茄進入長休息，否則進入短休息
+        if (completedFocusInRound % 4 === 0) {
+          showToast("🎉 太棒了！完成 4 輪專注，進入長時間放鬆");
+          switchMode("long", false);
+        } else {
+          showToast("🍅 完成一顆番茄！起來活動一下吧");
+          switchMode("short", false);
+        }
+      } else {
+        ambientAudio.playChime(false);
+        showToast("⚡ 休息結束，準備開始下一輪專注！");
+        switchMode("focus", false);
+      }
+    }
+
+    // ==========================================================================
+    // 任務清單與 7 日統計渲染
+    // ==========================================================================
+    function renderTasks() {
+      const listEl = document.getElementById("task-list");
+
+      // 同步頂部正在進行的任務提示橫幅
+      const activeTask = tasks.find((t) => t.id === activeTaskId && !t.completed);
+      if (!activeTask) {
+        const firstIncomplete = tasks.find((t) => !t.completed);
+        activeTaskId = firstIncomplete ? firstIncomplete.id : null;
+      }
+      const currentActive = tasks.find((t) => t.id === activeTaskId);
+      document.getElementById("active-task-label").textContent = currentActive
+        ? `正在專注：${currentActive.title}（${currentActive.doneCount}/${currentActive.est} 🍅）`
+        : "尚未指定專注任務（可於右側新增或點選任務）";
+
+      if (tasks.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">目前沒有任務，在上方新增一個專注目標吧！</p>`;
+        return;
+      }
+
+      listEl.innerHTML = tasks
+        .map((task) => {
+          const isSelected = task.id === activeTaskId && !task.completed;
+          return `
+            <div
+              data-task-id="${task.id}"
+              class="task-row flex items-center justify-between gap-2.5 p-3 rounded-2xl border transition cursor-pointer ${
+                isSelected
+                  ? "bg-sky-500/15 border-sky-400/50"
+                  : "bg-slate-950/55 border-white/5 hover:border-white/15"
+              }"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  data-toggle-task="${task.id}"
+                  aria-label="標記完成"
+                  class="w-5 h-5 rounded-lg border flex items-center justify-center text-xs shrink-0 transition ${
+                    task.completed
+                      ? "bg-emerald-500 border-emerald-500 text-slate-950 font-bold"
+                      : "border-slate-500 hover:border-sky-400"
+                  }"
+                >
+                  ${task.completed ? "✓" : ""}
+                </button>
+                <span class="text-xs sm:text-sm truncate ${task.completed ? "line-through text-slate-500" : "text-slate-100 font-medium"}">
+                  ${escapeHtml(task.title)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300 font-semibold">
+                  ${task.doneCount}/${task.est} 🍅
+                </span>
+                <button
+                  type="button"
+                  data-del-task="${task.id}"
+                  aria-label="刪除任務"
+                  class="text-slate-500 hover:text-rose-400 p-1 text-xs transition"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      // 綁定選取任務、勾選完成、刪除事件
+      listEl.querySelectorAll(".task-row").forEach((row) => {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("[data-toggle-task]") || e.target.closest("[data-del-task]")) return;
+          activeTaskId = row.dataset.taskId;
+          renderTasks();
+        });
+      });
+
+      listEl.querySelectorAll("[data-toggle-task]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const t = tasks.find((item) => item.id === btn.dataset.toggleTask);
+          if (t) {
+            t.completed = !t.completed;
+            saveTasks();
+            renderTasks();
+          }
+        });
+      });
+
+      listEl.querySelectorAll("[data-del-task]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          tasks = tasks.filter((item) => item.id !== btn.dataset.delTask);
+          saveTasks();
+          renderTasks();
+        });
+      });
+    }
+
+    function renderWeeklyStats() {
+      const today = getTodayStr();
+      const todayCount = dailyHistory[today] ? dailyHistory[today].count : 0;
+      document.getElementById("header-today-count").textContent = String(todayCount);
+
+      // 計算近 7 天資料
+      const days = [];
+      let totalMins = 0;
+      let maxCount = 1;
+
+      for (let i = 6; i >= 0; i--) {
+        const dateStr = getTodayStr(-i);
+        const rec = dailyHistory[dateStr] || { count: 0, minutes: 0 };
+        totalMins += rec.minutes;
+        if (rec.count > maxCount) maxCount = rec.count;
+        days.push({
+          label: i === 0 ? "今天" : dateStr.slice(5).replace("-", "/"),
+          count: rec.count,
+          isToday: i === 0
+        });
+      }
+
+      document.getElementById("total-focus-minutes").textContent = totalMins.toLocaleString();
+
+      const chartEl = document.getElementById("weekly-chart");
+      chartEl.innerHTML = days
+        .map((d) => {
+          const heightPct = d.count === 0 ? 8 : Math.max(18, Math.round((d.count / maxCount) * 100));
+          const barColor = d.isToday
+            ? "bg-gradient-to-t from-sky-500 to-cyan-300 shadow-sm shadow-sky-400/30"
+            : d.count > 0
+            ? "bg-indigo-500/75"
+            : "bg-white/10";
+          return `
+            <div class="flex flex-col items-center h-full justify-end gap-1.5">
+              <span class="text-[10px] font-bold ${d.isToday ? "text-sky-300" : "text-slate-400"}">${d.count}</span>
+              <div class="w-full max-w-[28px] rounded-t-lg transition-all duration-500 ${barColor}" style="height: ${heightPct}%"></div>
+              <span class="text-[10px] ${d.isToday ? "text-white font-bold" : "text-slate-500"}">${d.label}</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function updateNoiseUI() {
+      document.querySelectorAll(".noise-btn").forEach((btn) => {
+        const isActive = btn.dataset.noise === ambientAudio.activeType;
+        btn.className = isActive
+          ? "noise-btn flex flex-col items-center justify-center p-3 rounded-2xl bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-bold shadow-sm transition cursor-pointer"
+          : "noise-btn flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-semibold transition cursor-pointer";
+      });
+    }
+
+    // ==========================================================================
+    // 事件綁定
+    // ==========================================================================
+    document.querySelectorAll(".mode-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchMode(btn.dataset.mode, false));
+    });
+
+    document.getElementById("btn-start-pause").addEventListener("click", () => {
+      if (isRunning) {
+        pauseTimer();
+        document.getElementById("timer-status-text").textContent = "已暫停計時";
+      } else {
+        startTimer();
+      }
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      pauseTimer();
+      remainingSeconds = totalSeconds;
+      updateTimerDisplay();
+      document.getElementById("timer-status-text").textContent = "已重設本輪倒數";
+    });
+
+    document.getElementById("btn-skip").addEventListener("click", () => {
+      handlePhaseComplete();
+    });
+
+    // 白噪音控制
+    document.querySelectorAll(".noise-btn").forEach((btn) => {
+      btn.addEventListener("click", () => ambientAudio.playNoise(btn.dataset.noise));
+    });
+
+    document.getElementById("btn-noise-stop").addEventListener("click", () => {
+      ambientAudio.stopAll();
+      showToast("🔇 已關閉環境音效");
+    });
+
+    const volSlider = document.getElementById("noise-volume");
+    volSlider.addEventListener("input", () => {
+      document.getElementById("noise-vol-text").textContent = `${volSlider.value}%`;
+      ambientAudio.setVolume(Number(volSlider.value));
+    });
+
+    // 新增任務表單
+    document.getElementById("task-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("task-input");
+      const title = input.value.trim();
+      if (!title) {
+        showToast("⚠️ 請先輸入任務名稱");
+        input.focus();
+        return;
+      }
+      const est = Number(document.getElementById("task-est").value) || 1;
+      const newTask = {
+        id: "t_" + Date.now(),
+        title,
+        est,
+        doneCount: 0,
+        completed: false
+      };
+      tasks.unshift(newTask);
+      activeTaskId = newTask.id;
+      saveTasks();
+      input.value = "";
+      renderTasks();
+      showToast("✅ 已新增專注任務");
+    });
+
+    document.getElementById("btn-clear-done-tasks").addEventListener("click", () => {
+      tasks = tasks.filter((t) => !t.completed);
+      saveTasks();
+      renderTasks();
+      showToast("🧹 已清除已完成任務");
+    });
+
+    // 時長設定彈窗控制
+    const settingsModal = document.getElementById("settings-modal");
+    const setFocusInput = document.getElementById("set-focus");
+    const setShortInput = document.getElementById("set-short");
+    const setLongInput = document.getElementById("set-long");
+
+    setFocusInput.addEventListener("input", () => {
+      document.getElementById("lbl-set-focus").textContent = `${setFocusInput.value} 分`;
+    });
+    setShortInput.addEventListener("input", () => {
+      document.getElementById("lbl-set-short").textContent = `${setShortInput.value} 分`;
+    });
+    setLongInput.addEventListener("input", () => {
+      document.getElementById("lbl-set-long").textContent = `${setLongInput.value} 分`;
+    });
+
+    document.getElementById("btn-open-settings").addEventListener("click", () => {
+      setFocusInput.value = settings.focus;
+      setShortInput.value = settings.short;
+      setLongInput.value = settings.long;
+      document.getElementById("lbl-set-focus").textContent = `${settings.focus} 分`;
+      document.getElementById("lbl-set-short").textContent = `${settings.short} 分`;
+      document.getElementById("lbl-set-long").textContent = `${settings.long} 分`;
+      settingsModal.classList.remove("hidden");
+      settingsModal.classList.add("flex");
+    });
+
+    document.getElementById("btn-close-settings").addEventListener("click", () => {
+      settingsModal.classList.add("hidden");
+      settingsModal.classList.remove("flex");
+    });
+
+    document.getElementById("btn-save-settings").addEventListener("click", () => {
+      settings.focus = Number(setFocusInput.value) || 25;
+      settings.short = Number(setShortInput.value) || 5;
+      settings.long = Number(setLongInput.value) || 15;
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      settingsModal.classList.add("hidden");
+      settingsModal.classList.remove("flex");
+      switchMode(currentMode, false);
+      showToast("⚙️ 番茄鐘時長設定已套用");
+    });
+
+    // 啟動初始化
+    loadState();
+    switchMode("focus", false);
+    renderTasks();
+    renderWeeklyStats();
+  </script>
+</body>
+</html>
