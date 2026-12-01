@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>太陽系八大行星作品導航站｜3D 互動作品集</title>
   <!-- 引入 Three.js 與 OrbitControls (固定穩定版本 r128) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -139,23 +139,6 @@
       height: 16px;
       margin: 0 2px;
       background: var(--glass-border);
-      flex-shrink: 0;
-    }
-
-    .hud-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-muted);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 4px;
       flex-shrink: 0;
     }
 
@@ -791,7 +774,7 @@
 <body>
 
   <!-- 提示訊息條 -->
-  <div class="toast-banner" id="toast-banner">已儲存設定</div>
+  <div class="toast-banner" id="toast-banner">📥 已匯出設定檔</div>
 
   <!-- CDN 載入失敗時的友善提示 -->
   <div id="fallback-error">
@@ -819,7 +802,7 @@
       <div class="divider"></div>
 
       <!-- 視角模式切換 -->
-      <button class="hud-btn" id="btn-cruise">🛸 自動巡航：關</button>
+      <button class="hud-btn active" id="btn-cruise">🛸 自動巡航：開</button>
 
       <div class="divider"></div>
 
@@ -855,28 +838,28 @@
         <div class="editor-sec-title">🌐 網站標題與星系元素</div>
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label">主標題</label>
-            <input type="text" class="editor-input" id="ed-site-title" />
+            <label class="field-label" for="ed-site-title">主標題</label>
+            <input type="text" class="editor-input" id="ed-site-title">
           </div>
           <div class="field-group">
-            <label class="field-label">副標題</label>
-            <input type="text" class="editor-input" id="ed-site-subtitle" />
+            <label class="field-label" for="ed-site-subtitle">副標題</label>
+            <input type="text" class="editor-input" id="ed-site-subtitle">
           </div>
         </div>
         <label class="checkbox-row">
-          <input type="checkbox" id="ed-show-orbits" checked />
+          <input type="checkbox" id="ed-show-orbits" checked>
           <span>顯示八大行星同心公轉軌道線</span>
         </label>
         <label class="checkbox-row">
-          <input type="checkbox" id="ed-show-ship" checked />
+          <input type="checkbox" id="ed-show-ship" checked>
           <span>顯示巡邏小飛船與雷射互動</span>
         </label>
         <label class="checkbox-row">
-          <input type="checkbox" id="ed-show-astronaut-comet" checked />
+          <input type="checkbox" id="ed-show-astronaut-comet" checked>
           <span>顯示漂浮太空人與長尾彗星</span>
         </label>
         <label class="checkbox-row">
-          <input type="checkbox" id="ed-show-belt-station" checked />
+          <input type="checkbox" id="ed-show-belt-station" checked>
           <span>顯示深空觀測太空站與流星</span>
         </label>
       </div>
@@ -895,28 +878,28 @@
         <div class="editor-sec-title">🔗 作品資訊與連結</div>
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label">行星作品名稱</label>
-            <input type="text" class="editor-input" id="ed-p-name" />
+            <label class="field-label" for="ed-p-name">行星作品名稱</label>
+            <input type="text" class="editor-input" id="ed-p-name">
           </div>
           <div class="field-group">
-            <label class="field-label">軌道標籤</label>
-            <input type="text" class="editor-input" id="ed-p-tag" />
+            <label class="field-label" for="ed-p-tag">軌道標籤</label>
+            <input type="text" class="editor-input" id="ed-p-tag">
           </div>
         </div>
         <div class="field-group">
-          <label class="field-label">作品簡介</label>
-          <input type="text" class="editor-input" id="ed-p-desc" />
+          <label class="field-label" for="ed-p-desc">作品簡介</label>
+          <input type="text" class="editor-input" id="ed-p-desc">
         </div>
         <div class="field-group">
-          <label class="field-label">核心亮點（以逗號分隔）</label>
-          <input type="text" class="editor-input" id="ed-p-features" />
+          <label class="field-label" for="ed-p-features">核心亮點（以逗號分隔）</label>
+          <input type="text" class="editor-input" id="ed-p-features">
         </div>
         <div class="field-group">
-          <label class="field-label">網頁連結（填 # 顯示敬請期待）</label>
-          <input type="text" class="editor-input" id="ed-p-url" placeholder="https://你的帳號.github.io/作品/" />
+          <label class="field-label" for="ed-p-url">網頁連結（填 # 顯示敬請期待）</label>
+          <input type="text" class="editor-input" id="ed-p-url" placeholder="https://你的帳號.github.io/作品/">
         </div>
         <label class="checkbox-row">
-          <input type="checkbox" id="ed-p-newtab" checked />
+          <input type="checkbox" id="ed-p-newtab" checked>
           <span>點擊「前往體驗」時在新分頁開啟</span>
         </label>
       </div>
@@ -926,37 +909,37 @@
         <div class="editor-sec-title">🪐 3D 座標與行星外觀</div>
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label">左右位置 X <span class="field-val" id="val-p-x">0</span></label>
-            <input type="range" class="editor-range" id="ed-p-x" min="-26" max="26" step="0.5" />
+            <label class="field-label" for="ed-p-x">左右位置 X <span class="field-val" id="val-p-x">-5.5</span></label>
+            <input type="range" class="editor-range" id="ed-p-x" min="-26" max="26" step="0.5">
           </div>
           <div class="field-group">
-            <label class="field-label">前後位置 Z <span class="field-val" id="val-p-z">0</span></label>
-            <input type="range" class="editor-range" id="ed-p-z" min="-26" max="26" step="0.5" />
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label">行星縮放 <span class="field-val" id="val-p-scale">1.0</span></label>
-            <input type="range" class="editor-range" id="ed-p-scale" min="0.5" max="2.0" step="0.05" />
-          </div>
-          <div class="field-group">
-            <label class="field-label">垂直高度 Y <span class="field-val" id="val-p-y">0</span></label>
-            <input type="range" class="editor-range" id="ed-p-y" min="-3" max="5" step="0.1" />
+            <label class="field-label" for="ed-p-z">前後位置 Z <span class="field-val" id="val-p-z">3.5</span></label>
+            <input type="range" class="editor-range" id="ed-p-z" min="-26" max="26" step="0.5">
           </div>
         </div>
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label">自轉角度 <span class="field-val" id="val-p-rot">0°</span></label>
-            <input type="range" class="editor-range" id="ed-p-rot" min="-180" max="180" step="5" />
+            <label class="field-label" for="ed-p-scale">行星縮放 <span class="field-val" id="val-p-scale">0.95</span></label>
+            <input type="range" class="editor-range" id="ed-p-scale" min="0.5" max="2.0" step="0.05">
           </div>
           <div class="field-group">
-            <label class="field-label">海洋 / 主底色</label>
-            <input type="color" class="editor-color" id="ed-p-biome" value="#2563eb" />
+            <label class="field-label" for="ed-p-y">垂直高度 Y <span class="field-val" id="val-p-y">0.2</span></label>
+            <input type="range" class="editor-range" id="ed-p-y" min="-3" max="5" step="0.1">
           </div>
         </div>
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label">行星外觀類型</label>
+            <label class="field-label" for="ed-p-rot">自轉角度 <span class="field-val" id="val-p-rot">15°</span></label>
+            <input type="range" class="editor-range" id="ed-p-rot" min="-180" max="180" step="5">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ed-p-biome">海洋 / 主底色</label>
+            <input type="color" class="editor-color" id="ed-p-biome" value="#2563eb">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="ed-p-building">行星外觀類型</label>
             <select class="editor-select" id="ed-p-building">
               <option value="mercury">☿ 水星（灰岩隕石坑）</option>
               <option value="venus">♀ 金星（金黃濃厚雲層）</option>
@@ -969,8 +952,8 @@
             </select>
           </div>
           <div class="field-group">
-            <label class="field-label">光暈 / 大陸色</label>
-            <input type="color" class="editor-color" id="ed-p-accent" value="#38bdf8" />
+            <label class="field-label" for="ed-p-accent">光暈 / 大陸色</label>
+            <input type="color" class="editor-color" id="ed-p-accent" value="#38bdf8">
           </div>
         </div>
       </div>
@@ -982,14 +965,14 @@
           調整會自動存在本機瀏覽器中。要上傳 GitHub Pages 給別人看，請點擊下方按鈕下載成品 HTML 檔：
         </p>
         <label class="checkbox-row">
-          <input type="checkbox" id="ed-hide-edit-btn" />
+          <input type="checkbox" id="ed-hide-edit-btn">
           <span>成品隱藏「編輯模式」按鈕（網址加 ?edit=1 可喚醒）</span>
         </label>
         <button class="btn-export-html" id="btn-download-html">⬇️ 下載成品 HTML（上傳用）</button>
         <div class="field-row">
           <button class="btn-outline-sm" id="btn-export-json">匯出設定檔</button>
           <button class="btn-outline-sm" id="btn-import-json">匯入設定檔</button>
-          <input type="file" id="import-json-input" accept=".json" style="display: none;" />
+          <input type="file" id="import-json-input" accept=".json" aria-label="匯入設定檔" style="display: none;">
         </div>
         <button class="btn-reset-all" id="btn-reset-all">🔄 全部還原成預設星系</button>
       </div>
@@ -999,16 +982,16 @@
   <!-- 中央作品介紹彈窗 -->
   <div class="modal-backdrop" id="project-modal" aria-hidden="true">
     <div class="project-card">
-      <span class="card-tag" id="modal-tag">作品編號 01</span>
+      <span class="card-tag" id="modal-tag">第 1 軌道 · 水星 Mercury</span>
       <h2 class="card-title" id="modal-title">作品名稱</h2>
-      <p class="card-desc" id="modal-desc">作品簡介內容</p>
+      <p class="card-desc" id="modal-desc">作品簡介文字</p>
       <div class="card-features">
         <div class="card-features-title">✨ 核心互動亮點</div>
         <ul class="card-features-list" id="modal-features"></ul>
       </div>
       <!-- 預留網址尚未設定時的提示框 -->
       <div class="url-notice" id="url-notice">
-        🚧 作品即將上線，敬請期待！（您可在程式碼最上方的 projects 陣列填入實際網址）
+        🚧 作品即將上線，敬請期待！（您可在星系編輯器填入實際網址）
       </div>
       <div class="card-actions">
         <button class="btn-secondary" id="btn-close-modal">返回星系</button>
@@ -1017,11 +1000,9 @@
     </div>
   </div>
 
-  <!-- 底部操作提示與飛船彩蛋計數 -->
+  <!-- 底部操作提示與飛船互動計數 -->
   <footer class="bottom-hud">
-    <div class="hint-pill" id="bottom-hint-text">
-      🖱️ 拖曳旋轉 ｜ 🪐 點擊行星檢視作品 ｜ 👨‍🚀 點擊太空人翻跟斗 ｜ ☄️ 點擊彗星許願
-    </div>
+    <div class="hint-pill" id="bottom-hint-text">🖱️ 拖曳旋轉視角 ｜ 🔍 滾輪縮放 ｜ 🪐 點擊八大行星檢視作品 ｜ 🚀 點擊巡邏飛船發射雷射</div>
     <div class="counter-pill">
       <span>⚡ 太空互動：</span>
       <span class="counter-num" id="laser-count">0</span>
@@ -1043,153 +1024,189 @@
      */
     const STORAGE_KEY = "solar_system_portfolio_v2";
 
+    // [CONFIG_START]
     const DEFAULT_CONFIG = {
-      siteTitle: "太陽系八大行星作品導航站",
-      siteSubtitle: "點擊任意行星，探索不同的作品世界",
-      showOrbits: true,
-      showShip: true,
-      showAstronautComet: true,
-      showBeltStation: true,
-      hideEditButton: false,
-      projects: [
+      "siteTitle": "太陽系八大行星作品導航站",
+      "siteSubtitle": "點擊任意行星，探索不同的作品世界",
+      "showOrbits": true,
+      "showShip": true,
+      "showAstronautComet": true,
+      "showBeltStation": true,
+      "hideEditButton": false,
+      "projects": [
         {
-          id: "mercury",
-          buildingType: "mercury",
-          tag: "第 1 軌道 · 水星 Mercury",
-          name: "八字命理系統",
-          desc: "結合傳統天干地支排盤演算法與現代視覺化分析，輸入生辰即可即時推演四柱八字與五行能量分布。",
-          features: ["自動換算農曆與節氣真太陽時", "五行強弱雷達圖與流年運勢解析", "支援一鍵匯出命盤分析報告"],
-          url: "#",
-          openInNewTab: true,
-          x: -5.5,
-          y: 0.2,
-          z: 3.5,
-          scale: 0.95,
-          rotationY: 15,
-          baseColor: "#94a3b8",
-          accentColor: "#cbd5e1"
+          "id": "mercury",
+          "buildingType": "mercury",
+          "tag": "第 1 軌道 · 水星 Mercury",
+          "name": "八字命理系統",
+          "desc": "結合傳統天干地支排盤演算法與現代視覺化分析，輸入生辰即可即時推演四柱八字與五行能量分布。",
+          "features": [
+            "自動換算農曆與節氣真太陽時",
+            "五行強弱雷達圖與流年運勢解析",
+            "支援一鍵匯出命盤分析報告"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/bazi_system.html",
+          "openInNewTab": true,
+          "x": -5.5,
+          "y": 0.2,
+          "z": 3.5,
+          "scale": 0.95,
+          "rotationY": 15,
+          "baseColor": "#94a3b8",
+          "accentColor": "#cbd5e1"
         },
         {
-          id: "venus",
-          buildingType: "venus",
-          tag: "第 2 軌道 · 金星 Venus",
-          name: "台灣十六張麻將",
-          desc: "完整還原正宗台灣十六張麻將規則，內建智慧聽牌提示與流暢出牌動畫，隨時隨地享受牌桌樂趣。",
-          features: ["支援吃、碰、槓、自摸與台數自動計算", "單機 AI 對戰與牌理教學模式", "自適應手機直橫屏觸控出牌"],
-          url: "#",
-          openInNewTab: true,
-          x: 6.8,
-          y: 0.3,
-          z: 4.2,
-          scale: 1.0,
-          rotationY: -20,
-          baseColor: "#eab308",
-          accentColor: "#fef08a"
+          "id": "venus",
+          "buildingType": "venus",
+          "tag": "第 2 軌道 · 金星 Venus",
+          "name": "台灣十六張麻將",
+          "desc": "完整還原正宗台灣十六張麻將規則，內建智慧聽牌提示與流暢出牌動畫，隨時隨地享受牌桌樂趣。",
+          "features": [
+            "支援吃、碰、槓、自摸與台數自動計算",
+            "單機 AI 對戰與牌理教學模式",
+            "自適應手機直橫屏觸控出牌"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/mahjong_16.html",
+          "openInNewTab": true,
+          "x": 6.8,
+          "y": 0.3,
+          "z": 4.2,
+          "scale": 1,
+          "rotationY": -20,
+          "baseColor": "#eab308",
+          "accentColor": "#fef08a"
         },
         {
-          id: "earth",
-          buildingType: "earth",
-          tag: "第 3 軌道 · 地球 Earth",
-          name: "日常極簡記帳本",
-          desc: "專為學生與上班族設計的輕量化記帳工具，無需註冊即可快速記錄每日收支並自動統計分類比例。",
-          features: ["資料自動儲存於 localStorage 不遺失", "一鍵匯出 Excel 相容 CSV 報表", "溫馨奶茶色系與防呆輸入檢核"],
-          url: "#",
-          openInNewTab: true,
-          x: -9.5,
-          y: 0.4,
-          z: -4.8,
-          scale: 1.05,
-          rotationY: 0,
-          baseColor: "#1d4ed8",
-          accentColor: "#22c55e"
+          "id": "earth",
+          "buildingType": "earth",
+          "tag": "第 3 軌道 · 地球 Earth",
+          "name": "日常極簡記帳本",
+          "desc": "專為學生與上班族設計的輕量化記帳工具，無需註冊即可快速記錄每日收支並自動統計分類比例。",
+          "features": [
+            "資料自動儲存於 localStorage 不遺失",
+            "一鍵匯出 Excel 相容 CSV 報表",
+            "溫馨奶茶色系與防呆輸入檢核"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/expense_tracker.html",
+          "openInNewTab": true,
+          "x": -9.5,
+          "y": 0.4,
+          "z": -5,
+          "scale": 1.05,
+          "rotationY": 0,
+          "baseColor": "#1d4ed8",
+          "accentColor": "#22c55e"
         },
         {
-          id: "mars",
-          buildingType: "mars",
-          tag: "第 4 軌道 · 火星 Mars",
-          name: "霓虹踩地雷",
-          desc: "將經典益智遊戲換上賽博霓虹外衣，提供多種難度棋盤、插旗標記與連環自動開格暢快體驗。",
-          features: ["初級、中級、專家三種自訂棋盤", "手機長按插旗與雙擊快速掃雷", "內建最佳通關秒數排行榜"],
-          url: "#",
-          openInNewTab: true,
-          x: 10.5,
-          y: 0.2,
-          z: -5.5,
-          scale: 1.0,
-          rotationY: 30,
-          baseColor: "#dc2626",
-          accentColor: "#fb923c"
+          "id": "mars",
+          "buildingType": "mars",
+          "tag": "第 4 軌道 · 火星 Mars",
+          "name": "霓虹踩地雷",
+          "desc": "將經典益智遊戲換上賽博霓虹外衣，提供多種難度棋盤、插旗標記與連環自動開格暢快體驗。",
+          "features": [
+            "初級、中級、專家三種自訂棋盤",
+            "手機長按插旗與雙擊快速掃雷",
+            "內建最佳通關秒數排行榜"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/neon_minesweeper.html",
+          "openInNewTab": true,
+          "x": 10.5,
+          "y": 0.2,
+          "z": -5.5,
+          "scale": 1,
+          "rotationY": 30,
+          "baseColor": "#dc2626",
+          "accentColor": "#fb923c"
         },
         {
-          id: "jupiter",
-          buildingType: "jupiter",
-          tag: "第 5 軌道 · 木星 Jupiter",
-          name: "星塵節奏彈珠台",
-          desc: "結合 2D 物理碰撞引擎與合成器音效的復古彈珠台，擊中發光保險桿可觸發連擊倍數與炫光特效。",
-          features: ["擬真重力加速度與彈性反彈物理", "多球狂熱模式與動態霓虹燈效", "支援鍵盤與螢幕左右觸控擋板"],
-          url: "#",
-          openInNewTab: true,
-          x: -14.2,
-          y: 0.5,
-          z: 6.5,
-          scale: 1.15,
-          rotationY: -10,
-          baseColor: "#d97706",
-          accentColor: "#fde68a"
+          "id": "jupiter",
+          "buildingType": "jupiter",
+          "tag": "第 5 軌道 · 木星 Jupiter",
+          "name": "霓虹俄羅斯方塊",
+          "desc": "融合賽博龐克霓虹美學與經典方塊消除玩法的單檔網頁遊戲，搭載流暢物理手感、動態粒子爆散與即時合成器音效，支援電腦與手機雙平台暢玩",
+          "features": [
+            "7-Bag公平出塊與SRS旋轉踢牆機制",
+            "幽靈落點預覽與HOLD暫存方塊",
+            "消行連擊霓虹粒子特效",
+            "Tone.js即時合成音效",
+            "支援鍵盤與手機滑動觸控"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/neon_tetris.html",
+          "openInNewTab": true,
+          "x": -14.2,
+          "y": 0.5,
+          "z": 6.5,
+          "scale": 1.15,
+          "rotationY": -10,
+          "baseColor": "#d97706",
+          "accentColor": "#fde68a"
         },
         {
-          id: "saturn",
-          buildingType: "saturn",
-          tag: "第 6 軌道 · 土星 Saturn",
-          name: "AI 對話實驗室",
-          desc: "整合多角色提示詞範本與即時串流回覆的互動對話介面，協助快速進行腦力激盪與程式除錯。",
-          features: ["內建 COPE 結構化提示詞產生器", "支援 Markdown 語法高亮與一鍵複製", "本機對話紀錄管理與深色護眼介面"],
-          url: "#",
-          openInNewTab: true,
-          x: 15.2,
-          y: 0.6,
-          z: 7.2,
-          scale: 1.1,
-          rotationY: 25,
-          baseColor: "#eab308",
-          accentColor: "#fde047"
+          "id": "saturn",
+          "buildingType": "saturn",
+          "tag": "第 6 軌道 · 土星 Saturn",
+          "name": "AI 對話實驗室",
+          "desc": "整合多角色提示詞範本與即時串流回覆的互動對話介面，協助快速進行腦力激盪與程式除錯。",
+          "features": [
+            "內建 COPE 結構化提示詞產生器",
+            "支援 Markdown 語法高亮與一鍵複製",
+            "本機對話紀錄管理與深色護眼介面"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/ai.html",
+          "openInNewTab": true,
+          "x": 15,
+          "y": 0.6,
+          "z": 7,
+          "scale": 1.1,
+          "rotationY": 25,
+          "baseColor": "#eab308",
+          "accentColor": "#fde047"
         },
         {
-          id: "uranus",
-          buildingType: "uranus",
-          tag: "第 7 軌道 · 天王星 Uranus",
-          name: "專注番茄鐘工作站",
-          desc: "結合白噪音環境音與極簡圓環倒數計時器，幫助你在讀書與寫程式時保持高度心流專注。",
-          features: ["自訂專注與短休循環時長", "內建雨聲與深空頻率專注音效", "每日完成番茄數視覺化統計"],
-          url: "#",
-          openInNewTab: true,
-          x: -17.5,
-          y: 0.3,
-          z: -10.5,
-          scale: 1.0,
-          rotationY: -35,
-          baseColor: "#06b6d4",
-          accentColor: "#67e8f9"
+          "id": "uranus",
+          "buildingType": "uranus",
+          "tag": "第 7 軌道 · 天王星 Uranus",
+          "name": "專注番茄鐘工作站",
+          "desc": "結合白噪音環境音與極簡圓環倒數計時器，幫助你在讀書與寫程式時保持高度心流專注。",
+          "features": [
+            "自訂專注與短休循環時長",
+            "內建雨聲與深空頻率專注音效",
+            "每日完成番茄數視覺化統計"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/pomodoro_station.html",
+          "openInNewTab": true,
+          "x": -17.5,
+          "y": 0.3,
+          "z": -10.5,
+          "scale": 1,
+          "rotationY": -35,
+          "baseColor": "#06b6d4",
+          "accentColor": "#67e8f9"
         },
         {
-          id: "neptune",
-          buildingType: "neptune",
-          tag: "第 8 軌道 · 海王星 Neptune",
-          name: "4x4 記憶翻牌挑戰",
-          desc: "考驗瞬間記憶力的卡片配對小遊戲，流暢的 3D 翻牌過場動畫搭配翻牌步數與計時挑戰。",
-          features: ["多種可愛圖示主題牌組切換", "配對成功粒子特效與音效回饋", "支援手機與桌機自適應網格排版"],
-          url: "#",
-          openInNewTab: true,
-          x: 18.0,
-          y: 0.4,
-          z: -11.2,
-          scale: 1.0,
-          rotationY: 40,
-          baseColor: "#1d4ed8",
-          accentColor: "#38bdf8"
+          "id": "neptune",
+          "buildingType": "neptune",
+          "tag": "第 8 軌道 · 海王星 Neptune",
+          "name": "4x4 記憶翻牌挑戰",
+          "desc": "考驗瞬間記憶力的卡片配對小遊戲，流暢的 3D 翻牌過場動畫搭配翻牌步數與計時挑戰。",
+          "features": [
+            "多種可愛圖示主題牌組切換",
+            "配對成功粒子特效與音效回饋",
+            "支援手機與桌機自適應網格排版"
+          ],
+          "url": "https://mickhsieh.github.io/nou_114124573/memory_game.html",
+          "openInNewTab": true,
+          "x": 18,
+          "y": 0.4,
+          "z": -11.2,
+          "scale": 1,
+          "rotationY": 40,
+          "baseColor": "#1d4ed8",
+          "accentColor": "#38bdf8"
         }
       ]
     };
+    // [CONFIG_END]
 
     function loadAppConfig() {
       try {
@@ -1340,7 +1357,6 @@
      * 高擬真程式化 Canvas 紋理與凹凸貼圖 (Bump Map) 生成工具
      * ==========================================================================
      */
-    // 偽隨機雜訊輔助函式（確保每次重繪紋理細膩且穩定）
     function hash2D(x, y) {
       const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
       return n - Math.floor(n);
@@ -1389,7 +1405,6 @@
           const n2 = fbmNoise(nx * 2.5 + 4.2, ny * 2.5 + 1.8, 3);
           const heat = Math.min(1, Math.max(0, n1 * 0.7 + n2 * 0.45));
 
-          // 從暗紅橘黑子過渡到亮金白耀斑
           const r = Math.min(255, Math.floor(190 + heat * 65));
           const g = Math.min(255, Math.floor(45 + Math.pow(heat, 1.35) * 195));
           const b = Math.min(255, Math.floor(Math.pow(heat, 3.2) * 165));
@@ -1422,7 +1437,7 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 2. 地球高擬真地表（深海、淺海大陸棚、森林、沙漠、山脈與極冠）+ 凹凸貼圖
+    // 2. 地球高擬真地表 + 凹凸貼圖
     function createEarthTextures(oceanHex, landHex) {
       const w = 512, h = 256;
       const colCanvas = document.createElement("canvas");
@@ -1442,9 +1457,8 @@
       const mountainCol = new THREE.Color("#78716c");
 
       for (let y = 0; y < h; y++) {
-        const lat = Math.abs((y / h) * 2 - 1); // 0 = 赤道, 1 = 兩極
+        const lat = Math.abs((y / h) * 2 - 1);
         for (let x = 0; x < w; x++) {
-          // 球面無縫接邊座標映射
           const lon = (x / w) * Math.PI * 2;
           const nx = Math.cos(lon) * 2.2 + 3.1;
           const nz = Math.sin(lon) * 2.2 + 3.1;
@@ -1456,18 +1470,15 @@
 
           let r, g, b, bumpVal;
 
-          // 南北極冰帽
           if (lat > 0.83 + (detail - 0.5) * 0.08) {
             r = 244; g = 248; b = 252;
             bumpVal = 155;
           } else if (elev < 0.51) {
-            // 海洋與沿岸淺灘
             const shelf = Math.max(0, (elev - 0.44) / 0.07);
             const c = oceanCol.clone().lerp(shallowCol, Math.pow(shelf, 1.6));
             r = c.r * 255; g = c.g * 255; b = c.b * 255;
             bumpVal = 30;
           } else {
-            // 陸地海拔分層：平原植被 -> 副熱帶沙漠 -> 高山雪線
             const hNorm = Math.min(1, (elev - 0.51) / 0.35);
             let c = landCol.clone().lerp(new THREE.Color("#14532d"), detail * 0.45);
             if (lat > 0.15 && lat < 0.42 && detail > 0.52) {
@@ -1526,7 +1537,7 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 3. 氣態巨行星（木星、土星、天王星、海王星、金星）湍流雲帶紋理
+    // 3. 氣態巨行星湍流雲帶紋理
     function createGasGiantTexture(bandColors, options = {}) {
       const w = 512, h = 256;
       const canvas = document.createElement("canvas");
@@ -1544,7 +1555,6 @@
           const nx = Math.cos(lon) * 2.4 + 2.0;
           const nz = Math.sin(lon) * 2.4 + 2.0;
 
-          // 緯度條帶加上湍流波紋扭曲
           const turbulence = (fbmNoise(nx * 2.2, v * 14, 4) - 0.5) * (options.turbulence || 0.065);
           const bandPos = Math.min(0.999, Math.max(0, v + turbulence)) * (parsedCols.length - 1);
           const idx0 = Math.floor(bandPos);
@@ -1553,7 +1563,6 @@
 
           const c = parsedCols[idx0].clone().lerp(parsedCols[idx1], frac);
 
-          // 木星大紅斑風暴眼
           if (options.hasRedSpot) {
             const dx = (x / w - 0.62) * 2.1;
             const dy = (v - 0.64) * 5.2;
@@ -1566,7 +1575,6 @@
             }
           }
 
-          // 海王星大黑斑與高空白色卷雲
           if (options.hasDarkSpot) {
             const dx = (x / w - 0.38) * 2.3;
             const dy = (v - 0.58) * 5.4;
@@ -1591,7 +1599,7 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 4. 類地岩石行星（水星、火星、月球）高擬真隕石坑 + 凹凸貼圖
+    // 4. 類地岩石行星高擬真隕石坑 + 凹凸貼圖
     function createRockyPlanetTextures(baseHex, darkHex, hasPolarCaps = false) {
       const w = 512, h = 256;
       const colCanvas = document.createElement("canvas");
@@ -1604,7 +1612,6 @@
       const baseCol = new THREE.Color(baseHex);
       const darkCol = new THREE.Color(darkHex);
 
-      // 基底地貌噪點
       const colImg = colCtx.createImageData(w, h);
       const bumpImg = bumpCtx.createImageData(w, h);
       for (let y = 0; y < h; y++) {
@@ -1635,13 +1642,11 @@
       colCtx.putImageData(colImg, 0, 0);
       bumpCtx.putImageData(bumpImg, 0, 0);
 
-      // 疊加真實立體環形隕石坑（亮緣 + 暗坑底）
       for (let i = 0; i < 65; i++) {
         const cx = (hash2D(i, 1.3) * (w - 30)) + 15;
         const cy = (hash2D(i, 7.9) * (h - 36)) + 18;
         const r = 3 + hash2D(i, 4.1) * 14;
 
-        // 顏色圖上的隕石坑陰影與噴發亮環
         colCtx.strokeStyle = "rgba(255, 255, 255, 0.16)";
         colCtx.lineWidth = 1.6;
         colCtx.beginPath();
@@ -1653,7 +1658,6 @@
         colCtx.arc(cx, cy, r, 0, Math.PI * 2);
         colCtx.fill();
 
-        // 凹凸圖上的環形山隆起與凹陷
         const grad = bumpCtx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.25);
         grad.addColorStop(0, "rgba(25, 25, 25, 0.85)");
         grad.addColorStop(0.75, "rgba(60, 60, 60, 0.6)");
@@ -1671,7 +1675,7 @@
       };
     }
 
-    // 5. 土星與天王星高擬真放射狀光環紋理（含卡西尼環縫 Cassini Division）
+    // 5. 土星與天王星高擬真放射狀光環紋理
     function createPlanetaryRingTexture(accentHex, isSaturn = true) {
       const w = 256, h = 16;
       const canvas = document.createElement("canvas");
@@ -1681,30 +1685,25 @@
       const accent = new THREE.Color(accentHex || "#fde047");
 
       for (let x = 0; x < w; x++) {
-        const t = x / w; // 0 = 內緣, 1 = 外緣
+        const t = x / w;
         let alpha = 0;
         let col = accent.clone();
 
         if (isSaturn) {
           if (t < 0.16) {
-            // 暗淡半透明 C 環
             alpha = 0.22 + Math.sin(t * 90) * 0.05;
             col.lerp(new THREE.Color("#92400e"), 0.5);
           } else if (t < 0.58) {
-            // 明亮濃密 B 環
             alpha = 0.88 + Math.sin(t * 140) * 0.08;
             col.lerp(new THREE.Color("#fef9c3"), 0.45);
           } else if (t < 0.65) {
-            // 卡西尼環縫 (Cassini Division)
             alpha = 0.06;
           } else if (t < 0.94) {
-            // 外側 A 環（含恩克環縫）
             const isEncke = Math.abs(t - 0.84) < 0.012;
             alpha = isEncke ? 0.1 : 0.68 + Math.cos(t * 110) * 0.07;
             col.lerp(new THREE.Color("#fde68a"), 0.25);
           }
         } else {
-          // 天王星纖細冰晶環
           const band1 = Math.abs(t - 0.35) < 0.04;
           const band2 = Math.abs(t - 0.72) < 0.07;
           alpha = band1 ? 0.45 : band2 ? 0.65 : 0.08;
@@ -1716,7 +1715,6 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    // 修正 Three.js RingGeometry 的 UV 為放射狀 (U = 半徑比例, V = 角度)，讓光環呈同心圓紋理
     function buildRadialRingGeometry(innerRadius, outerRadius, thetaSegments = 96) {
       const geo = new THREE.RingGeometry(innerRadius, outerRadius, thetaSegments, 1);
       const pos = geo.attributes.position;
@@ -1731,7 +1729,6 @@
       return geo;
     }
 
-    // 建立大氣層邊緣微光球殼
     function createAtmosphereRim(radius, hexColor, opacity = 0.22) {
       return new THREE.Mesh(
         new THREE.SphereGeometry(radius * 1.045, 32, 32),
@@ -1765,20 +1762,18 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
-    // OrbitControls 軌道控制器
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.maxDistance = 68;
     controls.minDistance = 7;
-    controls.maxPolarAngle = Math.PI * 0.48; // 防止穿到星系最底部
+    controls.maxPolarAngle = Math.PI * 0.48;
 
     /**
      * ==========================================================================
      * 環境天空盒、燈光系統與四種氛圍預設
      * ==========================================================================
      */
-    // 漸層星雲天空球
     const skyGeo = new THREE.SphereGeometry(140, 32, 32);
     const skyCanvas = document.createElement("canvas");
     skyCanvas.width = 32;
@@ -1799,7 +1794,6 @@
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
 
-    // 1,500 顆星塵粒子
     const starCount = 1500;
     const starGeo = new THREE.BufferGeometry();
     const starPos = new Float32Array(starCount * 3);
@@ -1825,7 +1819,6 @@
     const starField = new THREE.Points(starGeo, starMat);
     scene.add(starField);
 
-    // 主光源與環境光
     const ambientLight = new THREE.AmbientLight(0x6366f1, 0.75);
     scene.add(ambientLight);
 
@@ -1840,7 +1833,6 @@
     rimLight.position.set(-16, 10, -14);
     scene.add(rimLight);
 
-    // 四種氛圍光影設定
     const lightThemes = {
       nebula: { bg: 0x090d16, ambColor: 0x6366f1, ambInt: 0.75, sunColor: 0xffedd5, sunInt: 1.35, rimColor: 0x38bdf8 },
       dawn:   { bg: 0x1f1226, ambColor: 0xf472b6, ambInt: 0.85, sunColor: 0xfed7aa, sunInt: 1.45, rimColor: 0xfb923c },
@@ -1867,17 +1859,13 @@
     const coreGroup = new THREE.Group();
     scene.add(coreGroup);
 
-    // 太陽高解析度電漿對流球體
     const sunSurfaceTex = createSunTexture();
     const coreMesh = new THREE.Mesh(
       new THREE.SphereGeometry(2.6, 48, 48),
-      new THREE.MeshBasicMaterial({
-        map: sunSurfaceTex
-      })
+      new THREE.MeshBasicMaterial({ map: sunSurfaceTex })
     );
     coreGroup.add(coreMesh);
 
-    // 第二層半透明反向旋轉日冕電漿層，營造翻滾火舌感
     const sunPlasmaLayer = new THREE.Mesh(
       new THREE.SphereGeometry(2.68, 40, 40),
       new THREE.MeshBasicMaterial({
@@ -1889,7 +1877,6 @@
     );
     coreGroup.add(sunPlasmaLayer);
 
-    // 太陽柔和日冕光芒精靈 (永遠朝向鏡頭發光)
     const sunHalo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: createSunGlowTexture(),
@@ -1902,11 +1889,9 @@
     sunHalo.scale.set(13.5, 13.5, 1);
     coreGroup.add(sunHalo);
 
-    // 太陽點光源照亮周圍八大行星
     const solarPointLight = new THREE.PointLight(0xfff7ed, 1.85, 110);
     coreGroup.add(solarPointLight);
 
-    // 建立八大行星軌道環群組
     const orbitsGroup = new THREE.Group();
     scene.add(orbitsGroup);
     [5.8, 7.8, 10.2, 12.6, 15.5, 18.2, 20.8, 23.4].forEach((r, idx) => {
@@ -1922,7 +1907,6 @@
       orbitsGroup.add(ringMesh);
     });
 
-    // 預先快取各行星高擬真紋理與凹凸貼圖
     const rockyMercury = createRockyPlanetTextures("#94a3b8", "#475569", false);
     const rockyMars = createRockyPlanetTextures("#dc2626", "#7f1d1d", true);
     const rockyMoon = createRockyPlanetTextures("#cbd5e1", "#64748b", false);
@@ -1944,7 +1928,6 @@
     );
 
     function rebuildAllPlanets() {
-      // 清除舊行星 3D 物件與 HTML 標籤
       planetGroups.forEach((g) => scene.remove(g));
       planetGroups = [];
       planetHitMeshes = [];
@@ -1966,7 +1949,6 @@
         const pType = proj.buildingType || "earth";
         const accent = proj.accentColor || "#38bdf8";
 
-        // 依八大行星類型建立高擬真球體、凹凸貼圖、大氣層與光環
         let planetMat;
         let radius = 1.45;
         let axialTilt = 0.05;
@@ -1983,14 +1965,14 @@
           });
         } else if (pType === "venus") {
           radius = 1.35;
-          axialTilt = 3.09; // 金星逆向自轉傾角
+          axialTilt = 3.09;
           planetMat = new THREE.MeshStandardMaterial({
             map: texVenus,
             roughness: 0.55
           });
         } else if (pType === "earth") {
           radius = 1.45;
-          axialTilt = 0.41; // 23.4° 黃赤交角
+          axialTilt = 0.41;
           const earthTex = createEarthTextures(proj.baseColor || "#1d4ed8", accent || "#22c55e");
           planetMat = new THREE.MeshStandardMaterial({
             map: earthTex.map,
@@ -2001,7 +1983,7 @@
           });
         } else if (pType === "mars") {
           radius = 1.28;
-          axialTilt = 0.44; // 25.2° 傾角
+          axialTilt = 0.44;
           planetMat = new THREE.MeshStandardMaterial({
             map: rockyMars.map,
             bumpMap: rockyMars.bumpMap,
@@ -2017,29 +1999,27 @@
           });
         } else if (pType === "saturn") {
           radius = 1.62;
-          axialTilt = 0.47; // 26.7° 傾角
+          axialTilt = 0.47;
           planetMat = new THREE.MeshStandardMaterial({
             map: texSaturn,
             roughness: 0.48
           });
         } else if (pType === "uranus") {
           radius = 1.48;
-          axialTilt = 1.71; // 97.8° 躺著自轉
+          axialTilt = 1.71;
           planetMat = new THREE.MeshStandardMaterial({
             map: texUranus,
             roughness: 0.38
           });
         } else {
-          // neptune
           radius = 1.45;
-          axialTilt = 0.49; // 28.3° 傾角
+          axialTilt = 0.49;
           planetMat = new THREE.MeshStandardMaterial({
             map: texNeptune,
             roughness: 0.4
           });
         }
 
-        // 行星自轉軸傾斜容器
         const tiltContainer = new THREE.Group();
         tiltContainer.rotation.z = axialTilt;
         group.add(tiltContainer);
@@ -2050,11 +2030,9 @@
         tiltContainer.add(planetMesh);
         animatedProps.push({ mesh: planetMesh, rotY: 0.006 + (idx % 3) * 0.002 });
 
-        // 專屬大氣層光暈、動態雲層、衛星與放射狀光環細節
         if (pType === "venus") {
           tiltContainer.add(createAtmosphereRim(radius, "#fde047", 0.24));
         } else if (pType === "earth") {
-          // 獨立旋轉的地球立體白雲層
           const cloudMesh = new THREE.Mesh(
             new THREE.SphereGeometry(radius * 1.024, 40, 40),
             new THREE.MeshStandardMaterial({
@@ -2067,10 +2045,8 @@
           tiltContainer.add(cloudMesh);
           animatedProps.push({ mesh: cloudMesh, rotY: 0.0095 });
 
-          // 瑞利散射蔚藍大氣層光暈
           tiltContainer.add(createAtmosphereRim(radius, "#38bdf8", 0.28));
 
-          // 繞地球公轉的隕石坑月球
           const moonPivot = new THREE.Group();
           const moon = new THREE.Mesh(
             new THREE.SphereGeometry(0.34, 24, 24),
@@ -2088,7 +2064,6 @@
         } else if (pType === "mars") {
           tiltContainer.add(createAtmosphereRim(radius, "#fb923c", 0.16));
         } else if (pType === "saturn") {
-          // 土星放射狀漸層雙層光環（含卡西尼環縫）
           const ringTex = createPlanetaryRingTexture(accent, true);
           const ringMesh = new THREE.Mesh(
             buildRadialRingGeometry(radius + 0.38, radius + 1.68, 96),
@@ -2102,7 +2077,6 @@
           ringMesh.rotation.x = Math.PI / 2;
           tiltContainer.add(ringMesh);
         } else if (pType === "uranus") {
-          // 天王星纖細冰晶光環
           const uRingTex = createPlanetaryRingTexture(accent, false);
           const uRing = new THREE.Mesh(
             buildRadialRingGeometry(radius + 0.42, radius + 0.85, 80),
@@ -2119,7 +2093,6 @@
           tiltContainer.add(createAtmosphereRim(radius, "#3b82f6", 0.25));
         }
 
-        // 編輯模式下顯示選取光環
         const selRing = new THREE.Mesh(
           new THREE.RingGeometry(radius + 0.6, radius + 0.85, 32),
           new THREE.MeshBasicMaterial({ color: 0xec4899, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
@@ -2129,7 +2102,6 @@
         group.userData.selRing = selRing;
         group.add(selRing);
 
-        // 隱形點擊/拖曳感應球體
         const hitSphere = new THREE.Mesh(
           new THREE.SphereGeometry(radius + 0.8, 12, 12),
           new THREE.MeshBasicMaterial({ visible: false })
@@ -2141,7 +2113,6 @@
         scene.add(group);
         planetGroups.push(group);
 
-        // 對應 2D 懸浮標籤
         const el = document.createElement("div");
         el.className = "planet-label";
         if (isEditMode && idx === selectedEditIndex) {
@@ -2181,7 +2152,6 @@
     shipWing.position.z = -0.2;
     shipGroup.add(shipWing);
 
-    // 飛船隱形點擊判定球
     const shipHitBox = new THREE.Mesh(
       new THREE.SphereGeometry(1.6, 8, 8),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -2192,7 +2162,7 @@
 
     /**
      * ==========================================================================
-     * 【新增宇宙生態 1】無重力漂浮太空人（可點擊觸發 360° 翻跟斗與無線電訊息）
+     * 無重力漂浮太空人
      * ==========================================================================
      */
     const astronautGroup = new THREE.Group();
@@ -2206,21 +2176,17 @@
       metalness: 0.85
     });
 
-    // 太空服軀幹
     const astroTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.72, 16), suitWhiteMat);
     astronautGroup.add(astroTorso);
 
-    // 胸前生命維持控制盒
     const chestPack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.14), suitBlueMat);
     chestPack.position.set(0, 0.08, 0.28);
     astronautGroup.add(chestPack);
 
-    // 背後維生噴射背包 (PLSS)
     const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), suitWhiteMat);
     backpack.position.set(0, 0.05, -0.32);
     astronautGroup.add(backpack);
 
-    // 頭盔與金色反光面罩
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), suitWhiteMat);
     helmet.position.set(0, 0.58, 0);
     astronautGroup.add(helmet);
@@ -2232,12 +2198,10 @@
     visor.position.set(0, 0.58, 0.08);
     astronautGroup.add(visor);
 
-    // 頭盔通訊天線
     const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.35, 8), suitBlueMat);
     antenna.position.set(-0.24, 0.85, -0.1);
     astronautGroup.add(antenna);
 
-    // 左右手臂與雙腿（帶關節擺動）
     const astroLeftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.52, 12), suitWhiteMat);
     astroLeftArm.position.set(-0.44, 0.12, 0.08);
     astroLeftArm.rotation.z = 0.55;
@@ -2260,7 +2224,6 @@
     astroRightLeg.rotation.x = 0.22;
     astronautGroup.add(astroRightLeg);
 
-    // 太空人隱形點擊判定球
     const astroHitBox = new THREE.Mesh(
       new THREE.SphereGeometry(1.35, 10, 10),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -2271,7 +2234,7 @@
     astronautGroup.position.set(-2.5, 2.2, 8.8);
     scene.add(astronautGroup);
 
-    let astroFlipProgress = 0; // > 0 代表正在執行 360 度翻跟斗
+    let astroFlipProgress = 0;
     const radioMessages = [
       "📡 休士頓，這裡是太陽系導航站，一切運作正常！",
       "👨‍🚀 太空人回報：在火星軌道附近發現超酷的網頁作品！",
@@ -2281,11 +2244,10 @@
 
     /**
      * ==========================================================================
-     * 【新增宇宙生態 2】長尾冰晶彗星（橢圓軌道＋永遠背向太陽的動態彗尾）
+     * 長尾冰晶彗星
      * ==========================================================================
      */
     const cometGroup = new THREE.Group();
-    // 發光冰晶彗核
     const cometCore = new THREE.Mesh(
       new THREE.DodecahedronGeometry(0.48, 1),
       new THREE.MeshStandardMaterial({
@@ -2297,7 +2259,6 @@
     );
     cometGroup.add(cometCore);
 
-    // 半透明青藍彗髮光暈
     const cometComa = new THREE.Mesh(
       new THREE.SphereGeometry(0.95, 20, 20),
       new THREE.MeshBasicMaterial({
@@ -2310,11 +2271,9 @@
     );
     cometGroup.add(cometComa);
 
-    // 動態彗尾容器（每一幀會自動調整朝向，永遠背對中央太陽）
     const cometTailPivot = new THREE.Group();
     const tailLen = 9.5;
     const tailGeo = new THREE.ConeGeometry(0.88, tailLen, 20, 1, true);
-    // 將圓錐尖端對準原點 (0,0,0) 彗核，寬尾朝 +Z 方向延伸
     tailGeo.translate(0, -tailLen / 2, 0);
     tailGeo.rotateX(-Math.PI / 2);
 
@@ -2342,7 +2301,6 @@
     cometTailPivot.add(cometTailMesh);
     cometGroup.add(cometTailPivot);
 
-    // 彗星點擊判定球
     const cometHitBox = new THREE.Mesh(
       new THREE.SphereGeometry(1.6, 10, 10),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -2351,7 +2309,6 @@
     cometGroup.add(cometHitBox);
     scene.add(cometGroup);
 
-    // 彗星許願光雨粒子池
     const wishParticles = [];
     function triggerCometWish() {
       laserShots++;
@@ -2387,7 +2344,7 @@
 
     /**
      * ==========================================================================
-     * 【新增宇宙生態 3】外圍軌道深空觀測太空站 & 背景隨機流星
+     * 外圍軌道深空觀測太空站 & 背景隨機流星
      * ==========================================================================
      */
     const stationGroup = new THREE.Group();
@@ -2398,7 +2355,6 @@
     stCore.rotation.z = Math.PI / 2;
     stationGroup.add(stCore);
 
-    // 雙翼金色太陽能板
     const solarPanelMat = new THREE.MeshStandardMaterial({
       color: 0x1e3a8a,
       emissive: 0x1d4ed8,
@@ -2414,7 +2370,6 @@
     rightPanel.position.set(0.6, 0, 0);
     stationGroup.add(rightPanel);
 
-    // 閃爍導航燈
     const beaconLight = new THREE.Mesh(
       new THREE.SphereGeometry(0.1, 8, 8),
       new THREE.MeshBasicMaterial({ color: 0x22c55e })
@@ -2423,7 +2378,6 @@
     stationGroup.add(beaconLight);
     scene.add(stationGroup);
 
-    // 深空背景隨機劃過流星
     const shootingStars = [];
     let nextShootingStarTime = 3.0;
 
@@ -2486,7 +2440,6 @@
       cometGroup.visible = appConfig.showAstronautComet !== false;
       stationGroup.visible = appConfig.showBeltStation !== false;
 
-      // 檢查網址是否帶有 ?edit=1 強制顯示編輯按鈕
       const urlParams = new URLSearchParams(window.location.search);
       const forceShowEdit = urlParams.get("edit") === "1";
       const shouldHideBtn = appConfig.hideEditButton && !forceShowEdit && !isEditMode;
@@ -2495,7 +2448,6 @@
       document.getElementById("editor-btn-divider").style.display = shouldHideBtn ? "none" : "block";
     }
 
-    // 初次建構星球與全域設定
     rebuildAllPlanets();
     applyGlobalSettings();
 
@@ -2504,7 +2456,7 @@
      * 相機聚焦動畫、自動巡航狀態與彈窗控制
      * ==========================================================================
      */
-    let isAutoCruise = false;
+    let isAutoCruise = true;
     let isModalOpen = false;
     let cameraFocusTarget = null;
     let currentSelectedProject = null;
@@ -2520,7 +2472,6 @@
       currentSelectedProject = proj;
       spaceAudio.playClickSound(523.25 + idx * 55);
 
-      // 計算鏡頭平滑拉近到該星球的最佳觀賞位置
       const planetPos = group.position.clone();
       const dirFromCenter = planetPos.clone().setY(0);
       if (dirFromCenter.lengthSq() < 0.01) dirFromCenter.set(0, 0, 1);
@@ -2535,7 +2486,6 @@
         lookAt: planetPos.clone().add(new THREE.Vector3(0, 0.6, 0))
       };
 
-      // 填入彈窗資料
       document.getElementById("modal-tag").textContent = proj.tag;
       document.getElementById("modal-title").textContent = proj.name;
       document.getElementById("modal-desc").textContent = proj.desc;
@@ -2572,7 +2522,6 @@
       if (e.target === modalBackdrop) closeModal();
     });
 
-    // 【預留網址防呆】點擊「前往體驗」按鈕
     document.getElementById("btn-launch-project").addEventListener("click", () => {
       if (!currentSelectedProject) return;
       const targetUrl = (currentSelectedProject.url || "").trim();
@@ -2590,7 +2539,7 @@
 
     /**
      * ==========================================================================
-     * 【互動與編輯拖曳】支援正常點擊預覽 + 編輯模式直接按住星球拖曳移動
+     * 互動與編輯拖曳
      * ==========================================================================
      */
     const raycaster = new THREE.Raycaster();
@@ -2598,7 +2547,6 @@
     const mouseParallax = { x: 0, y: 0 };
     let pointerDownPos = { x: 0, y: 0 };
 
-    // 編輯模式拖曳星球專用變數
     let draggingPlanetIdx = -1;
     const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const dragIntersectPoint = new THREE.Vector3();
@@ -2615,7 +2563,6 @@
         cameraFocusTarget = null;
       }
 
-      // 若處於編輯模式，檢查是否按住某顆星球準備拖曳移動
       if (isEditMode && !isModalOpen) {
         updatePointerNDC(e);
         raycaster.setFromCamera(pointer, camera);
@@ -2624,7 +2571,7 @@
           const hitIdx = hits[0].object.userData.projectIndex;
           selectPlanetForEdit(hitIdx);
           draggingPlanetIdx = hitIdx;
-          controls.enabled = false; // 暫時鎖定相機旋轉，專心移動星球
+          controls.enabled = false;
 
           const pGroup = planetGroups[hitIdx];
           dragPlane.constant = -pGroup.position.y;
@@ -2639,7 +2586,6 @@
       mouseParallax.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouseParallax.y = -(e.clientY / window.innerHeight) * 2 + 1;
 
-      // 編輯模式：即時拖曳移動星球位置
       if (isEditMode && draggingPlanetIdx !== -1) {
         updatePointerNDC(e);
         raycaster.setFromCamera(pointer, camera);
@@ -2655,7 +2601,6 @@
           pGroup.position.x = newX;
           pGroup.position.z = newZ;
 
-          // 同步更新右側編輯器滑桿數值
           document.getElementById("ed-p-x").value = newX;
           document.getElementById("val-p-x").textContent = newX;
           document.getElementById("ed-p-z").value = newZ;
@@ -2725,7 +2670,6 @@
         ? "🛠️ 編輯模式：點擊行星選取，按住行星可直接拖曳移動位置"
         : "🖱️ 拖曳旋轉視角 ｜ 🔍 滾輪縮放 ｜ 🪐 點擊八大行星檢視作品 ｜ 🚀 點擊巡邏飛船發射雷射";
 
-      // 更新星球選取光環與標籤高亮
       planetGroups.forEach((g, idx) => {
         if (g.userData.selRing) {
           g.userData.selRing.visible = enable && idx === selectedEditIndex;
@@ -2757,7 +2701,6 @@
     }
 
     function syncEditorFormFromConfig() {
-      // 1. 全域設定
       document.getElementById("ed-site-title").value = appConfig.siteTitle;
       document.getElementById("ed-site-subtitle").value = appConfig.siteSubtitle;
       document.getElementById("ed-show-orbits").checked = appConfig.showOrbits;
@@ -2766,7 +2709,6 @@
       document.getElementById("ed-show-belt-station").checked = appConfig.showBeltStation !== false;
       document.getElementById("ed-hide-edit-btn").checked = appConfig.hideEditButton;
 
-      // 2. 星球選擇按鈕列
       const chipsWrap = document.getElementById("ed-planet-chips");
       chipsWrap.innerHTML = "";
       appConfig.projects.forEach((p, idx) => {
@@ -2778,7 +2720,6 @@
         chipsWrap.appendChild(chip);
       });
 
-      // 3. 當前選取星球屬性
       const proj = appConfig.projects[selectedEditIndex];
       if (!proj) return;
 
@@ -2805,7 +2746,6 @@
       document.getElementById("ed-p-accent").value = proj.accentColor || "#38bdf8";
     }
 
-    // 綁定全域表單事件
     document.getElementById("ed-site-title").addEventListener("input", (e) => {
       appConfig.siteTitle = e.target.value || "太陽系八大行星作品導航站";
       applyGlobalSettings();
@@ -2841,7 +2781,6 @@
       saveAppConfig();
     });
 
-    // 綁定星球資訊表單事件
     document.getElementById("ed-p-name").addEventListener("input", (e) => {
       const proj = appConfig.projects[selectedEditIndex];
       if (!proj) return;
@@ -2885,7 +2824,6 @@
       }
     });
 
-    // 綁定地形滑桿即時更新 3D 物件
     document.getElementById("ed-p-x").addEventListener("input", (e) => {
       const val = parseFloat(e.target.value);
       document.getElementById("val-p-x").textContent = val;
@@ -2922,7 +2860,6 @@
       saveAppConfig();
     });
 
-    // 變更地貌配色、建築外觀、建築主色時重建 3D 模型
     ["ed-p-biome", "ed-p-building", "ed-p-accent"].forEach((id) => {
       document.getElementById(id).addEventListener("change", (e) => {
         const proj = appConfig.projects[selectedEditIndex];
@@ -2935,7 +2872,6 @@
       });
     });
 
-    // 新增星球
     document.getElementById("btn-add-planet").addEventListener("click", () => {
       const newNum = appConfig.projects.length + 1;
       const angle = Math.random() * Math.PI * 2;
@@ -2963,7 +2899,6 @@
       showToast("✨ 已新增行星");
     });
 
-    // 刪除星球
     document.getElementById("btn-delete-planet").addEventListener("click", () => {
       if (appConfig.projects.length <= 1) {
         showToast("⚠️ 至少需保留一座星球");
@@ -2977,7 +2912,6 @@
       showToast("🗑️ 已刪除選取的星球");
     });
 
-    // 匯出 JSON 設定檔
     document.getElementById("btn-export-json").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(appConfig, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -2987,7 +2921,6 @@
       showToast("📥 已匯出設定檔");
     });
 
-    // 匯入 JSON 設定檔
     const importInput = document.getElementById("import-json-input");
     document.getElementById("btn-import-json").addEventListener("click", () => importInput.click());
     importInput.addEventListener("change", (e) => {
@@ -3014,7 +2947,6 @@
       importInput.value = "";
     });
 
-    // 還原成預設星系
     document.getElementById("btn-reset-all").addEventListener("click", () => {
       localStorage.removeItem(STORAGE_KEY);
       appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
@@ -3025,9 +2957,8 @@
       showToast("🔄 已還原成預設星系");
     });
 
-    // 【核心功能】一鍵下載完整成品 HTML（將目前編輯結果寫入 DEFAULT_CONFIG，可直接上傳 GitHub Pages）
+    // 【強化版】一鍵下載完整成品 HTML（使用明確錨點註解，重複下載 100% 精準同步最新設定）
     document.getElementById("btn-download-html").addEventListener("click", () => {
-      // 先暫時關閉編輯抽屜再抓取乾淨的 HTML
       const wasOpen = isEditMode;
       if (wasOpen) {
         editorDrawer.classList.remove("open");
@@ -3035,18 +2966,24 @@
         btnToggleEditor.textContent = "🛠️ 編輯模式";
       }
 
-      let rawHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      // 複製目前文件並清理動態元素與外掛殘留節點
+      const clonedDoc = document.documentElement.cloneNode(true);
+      const canvasEl = clonedDoc.querySelector("#canvas-container");
+      if (canvasEl) canvasEl.innerHTML = "";
+      const labelsEl = clonedDoc.querySelector("#labels-layer");
+      if (labelsEl) labelsEl.innerHTML = "";
 
-      // 將程式碼中的 DEFAULT_CONFIG 替換成使用者目前編輯完成的最新設定
-      const configString = JSON.stringify(appConfig, null, 4);
+      // 移除常見瀏覽器擴充套件動態插入的節點
+      clonedDoc.querySelectorAll("#UMS_TOOLTIP, #trend_notification_app, umsdataelement, #tmtoolbar_manual_rating_injected, #UMSSendDataEventElement, #immersive-translate-browser-popup").forEach(n => n.remove());
+
+      let rawHtml = "<!DOCTYPE html>\n" + clonedDoc.outerHTML;
+
+      // 透過明確錨點註解替換最新設定
+      const configString = JSON.stringify(appConfig, null, 6);
       rawHtml = rawHtml.replace(
-        /const DEFAULT_CONFIG = \{[\s\S]*?\n    \};/,
-        `const DEFAULT_CONFIG = ${configString};`
+        /\/\/ \[CONFIG_START\][\s\S]*?\/\/ \[CONFIG_END\]/,
+        `// [CONFIG_START]\n    const DEFAULT_CONFIG = ${configString};\n    // [CONFIG_END]`
       );
-
-      // 清除動態產生的懸浮標籤與舊 canvas，確保下載的 HTML 雙擊開啟時乾淨重繪
-      rawHtml = rawHtml.replace(/<div id="canvas-container">[\s\S]*?<\/div>/, '<div id="canvas-container"></div>');
-      rawHtml = rawHtml.replace(/<div id="labels-layer">[\s\S]*?<\/div>/, '<div id="labels-layer"></div>');
 
       const blob = new Blob([rawHtml], { type: "text/html;charset=utf-8" });
       const a = document.createElement("a");
@@ -3059,7 +2996,7 @@
         btnToggleEditor.classList.add("active");
         btnToggleEditor.textContent = "👁️ 返回訪客預覽";
       }
-      showToast("🚀 已下載成品 index.html，可直接上傳 GitHub Pages！");
+      showToast("🚀 已下載最新成品 index.html，可直接上傳 GitHub Pages！");
     });
 
     /**
@@ -3091,7 +3028,6 @@
       btnAudio.textContent = enabled ? "🔊 太空音效：開" : "🔇 太空音效：關";
     });
 
-    // 一鍵恢復太陽系初始全景視角與縮放大小
     let panoramaResetTimer = null;
     document.getElementById("btn-panorama").addEventListener("click", () => {
       spaceAudio.playClickSound(587.33);
@@ -3127,25 +3063,21 @@
       requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      // 1. 中央太陽電漿翻滾與日冕呼吸脈動
       coreMesh.rotation.y = elapsed * 0.16;
       sunPlasmaLayer.rotation.y = -elapsed * 0.24;
       sunPlasmaLayer.rotation.z = elapsed * 0.11;
       const haloScale = 13.5 + Math.sin(elapsed * 2.2) * 0.65;
       sunHalo.scale.set(haloScale, haloScale, 1);
 
-      // 2. 八大行星上下漂浮律動與自轉動畫
       planetGroups.forEach((group, idx) => {
         const { baseY, phase } = group.userData;
         group.position.y = baseY + Math.sin(elapsed * 1.5 + phase) * 0.24;
 
-        // 更新 2D 懸浮標籤投影座標
         const labelOffsetY = 2.1 * (group.scale.y || 1);
         const labelPos = group.position.clone().add(new THREE.Vector3(0, labelOffsetY, 0));
         labelPos.project(camera);
 
         const el = labelElements[idx];
-        // 若星球在相機後方或彈窗開啟時隱藏標籤
         if (labelPos.z > 1 || isModalOpen) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
@@ -3166,7 +3098,6 @@
         }
       });
 
-      // 3. 巡邏小飛船沿外圍軌道飛行
       if (appConfig.showShip) {
         const shipAngle = elapsed * 0.38;
         const shipRadius = 16.5;
@@ -3183,7 +3114,6 @@
         );
       }
 
-      // 更新雷射光束飛行與生命週期
       for (let i = activeLasers.length - 1; i >= 0; i--) {
         const laser = activeLasers[i];
         laser.position.add(laser.userData.velocity);
@@ -3194,7 +3124,6 @@
         }
       }
 
-      // 3.5 無重力漂浮太空人動作與點擊 360° 翻跟斗
       if (appConfig.showAstronautComet !== false) {
         const astroAngle = elapsed * 0.14 + 1.2;
         astronautGroup.position.set(
@@ -3219,7 +3148,6 @@
           astronautGroup.rotation.z = Math.sin(elapsed * 0.9) * 0.18;
         }
 
-        // 長尾冰晶彗星大傾角橢圓軌道運行 + 彗尾永遠背對太陽
         const cAngle = elapsed * 0.26;
         const cx = Math.cos(cAngle) * 24.5;
         const cz = Math.sin(cAngle) * 15.5;
@@ -3228,17 +3156,14 @@
         cometCore.rotation.x += 0.03;
         cometCore.rotation.y += 0.04;
 
-        // 讓彗尾朝向遠離原點 (0,0,0) 太陽的方向延伸
         const awayFromSun = cometGroup.position.clone().normalize();
         cometTailPivot.lookAt(cometGroup.position.clone().add(awayFromSun));
 
-        // 越靠近太陽時彗尾拉長且更亮
         const distToSun = cometGroup.position.length();
         const tailStretch = Math.max(0.65, Math.min(1.5, 22 / distToSun));
         cometTailPivot.scale.set(1, 1, tailStretch);
       }
 
-      // 更新彗星許願光雨粒子
       for (let i = wishParticles.length - 1; i >= 0; i--) {
         const p = wishParticles[i];
         p.position.add(p.userData.vel);
@@ -3252,9 +3177,7 @@
         }
       }
 
-      // 3.8 深空觀測站運行與背景流星
       if (appConfig.showBeltStation !== false) {
-        // 深空觀測太空站巡航
         const stAngle = -elapsed * 0.12 + 2.4;
         stationGroup.position.set(
           Math.cos(stAngle) * 19.6,
@@ -3264,7 +3187,6 @@
         stationGroup.rotation.y = -stAngle;
         beaconLight.visible = Math.floor(elapsed * 3) % 2 === 0;
 
-        // 隨機流星生成與移動
         if (elapsed > nextShootingStarTime) {
           spawnShootingStar();
           nextShootingStarTime = elapsed + 3.5 + Math.random() * 4.5;
@@ -3282,7 +3204,6 @@
         }
       }
 
-      // 4. 視角控制：彈窗開啟時暫停自動巡航並平滑拉近鏡頭
       if (cameraFocusTarget) {
         controls.autoRotate = false;
         camera.position.lerp(cameraFocusTarget.camPos, 0.07);
@@ -3290,7 +3211,6 @@
       } else {
         controls.autoRotate = isAutoCruise && !isModalOpen;
         controls.autoRotateSpeed = 0.85;
-        // 微幅滑鼠視差感應
         starField.rotation.y = elapsed * 0.015 + mouseParallax.x * 0.04;
         starField.rotation.x = mouseParallax.y * 0.03;
       }
