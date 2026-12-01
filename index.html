@@ -1724,6 +1724,179 @@
     }
 
     /**
+     * 徑向柔和發光貼圖（用於星空點精靈、彗髮與微粒，徹底消除方形輪廓）
+     */
+    function createRadialGlowTexture(size = 64, innerColor = "rgba(255, 255, 255, 1)", midColor = "rgba(255, 255, 255, 0.45)") {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const half = size / 2;
+      const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, innerColor);
+      grad.addColorStop(0.28, midColor);
+      grad.addColorStop(0.65, "rgba(255, 255, 255, 0.08)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /**
+     * 軸向漸層流光貼圖（v=1 頂端高亮度 -> v=0 尾端完全透明）
+     */
+    function createTailGradientTexture(headRGBA, midRGBA) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 32;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, headRGBA);
+      grad.addColorStop(0.25, midRGBA);
+      grad.addColorStop(0.7, "rgba(186, 230, 253, 0.12)");
+      grad.addColorStop(1, "rgba(186, 230, 253, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 32, 256);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /**
+     * 衛星太陽能板矽晶格紋理
+     */
+    function createSolarPanelTexture() {
+      const w = 256, h = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, "#0b1e47");
+      bgGrad.addColorStop(0.5, "#15326d");
+      bgGrad.addColorStop(1, "#0a1738");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 矽晶片細格線
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.35)";
+      ctx.lineWidth = 1;
+      for (let x = 16; x < w; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 16; y < h; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 銀色匯流排主導線
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
+      ctx.lineWidth = 2;
+      for (let x = 64; x < w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      ctx.strokeRect(2, 2, w - 4, h - 4);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /**
+     * 衛星多層金色隔熱箔 (MLI) 皺褶紋理與凹凸貼圖
+     */
+    function createGoldFoilTextures() {
+      const w = 256, h = 256;
+      const colCanvas = document.createElement("canvas");
+      const bumpCanvas = document.createElement("canvas");
+      colCanvas.width = bumpCanvas.width = w;
+      colCanvas.height = bumpCanvas.height = h;
+      const colCtx = colCanvas.getContext("2d");
+      const bumpCtx = bumpCanvas.getContext("2d");
+      const colImg = colCtx.createImageData(w, h);
+      const bumpImg = bumpCtx.createImageData(w, h);
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const n = fbmNoise((x / w) * 14, (y / h) * 14, 4);
+          const crease = Math.abs(Math.sin((x / w) * 28 + n * 6.5));
+          const shade = 0.72 + crease * 0.28;
+          const idx = (y * w + x) * 4;
+          colImg.data[idx] = Math.min(255, Math.floor(234 * shade));
+          colImg.data[idx + 1] = Math.min(255, Math.floor(168 * shade));
+          colImg.data[idx + 2] = Math.min(255, Math.floor(38 * shade));
+          colImg.data[idx + 3] = 255;
+
+          const b = Math.floor(80 + crease * 150);
+          bumpImg.data[idx] = bumpImg.data[idx + 1] = bumpImg.data[idx + 2] = b;
+          bumpImg.data[idx + 3] = 255;
+        }
+      }
+      colCtx.putImageData(colImg, 0, 0);
+      bumpCtx.putImageData(bumpImg, 0, 0);
+      return {
+        map: new THREE.CanvasTexture(colCanvas),
+        bumpMap: new THREE.CanvasTexture(bumpCanvas)
+      };
+    }
+
+    /**
+     * 彗星冰岩彗核紋理
+     */
+    function createIceRockTexture() {
+      const w = 256, h = 128;
+      const colCanvas = document.createElement("canvas");
+      const bumpCanvas = document.createElement("canvas");
+      colCanvas.width = bumpCanvas.width = w;
+      colCanvas.height = bumpCanvas.height = h;
+      const colCtx = colCanvas.getContext("2d");
+      const bumpCtx = bumpCanvas.getContext("2d");
+      const colImg = colCtx.createImageData(w, h);
+      const bumpImg = bumpCtx.createImageData(w, h);
+
+      const rockDark = new THREE.Color("#334155");
+      const rockMid = new THREE.Color("#64748b");
+      const iceBlue = new THREE.Color("#bae6fd");
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const n = fbmNoise((x / w) * 10, (y / h) * 5, 5);
+          const vein = fbmNoise((x / w) * 22 + 3.1, (y / h) * 11 + 7.2, 3);
+          const col = rockDark.clone().lerp(rockMid, n);
+          if (vein > 0.62) {
+            col.lerp(iceBlue, Math.min(1, (vein - 0.62) * 2.8));
+          }
+          const idx = (y * w + x) * 4;
+          colImg.data[idx] = Math.floor(col.r * 255);
+          colImg.data[idx + 1] = Math.floor(col.g * 255);
+          colImg.data[idx + 2] = Math.floor(col.b * 255);
+          colImg.data[idx + 3] = 255;
+
+          const b = Math.floor(60 + n * 170);
+          bumpImg.data[idx] = bumpImg.data[idx + 1] = bumpImg.data[idx + 2] = b;
+          bumpImg.data[idx + 3] = 255;
+        }
+      }
+      colCtx.putImageData(colImg, 0, 0);
+      bumpCtx.putImageData(bumpImg, 0, 0);
+      return {
+        map: new THREE.CanvasTexture(colCanvas),
+        bumpMap: new THREE.CanvasTexture(bumpCanvas)
+      };
+    }
+
+    /**
      * ==========================================================================
      * 初始化 Three.js 場景、相機與渲染器
      * ==========================================================================
@@ -1797,7 +1970,16 @@
     }
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
     starGeo.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
-    const starMat = new THREE.PointsMaterial({ size: 0.42, vertexColors: true, transparent: true, opacity: 0.85 });
+    const starGlowTex = createRadialGlowTexture(64, "rgba(255, 255, 255, 1)", "rgba(224, 242, 254, 0.55)");
+    const starMat = new THREE.PointsMaterial({
+      size: 0.72,
+      map: starGlowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
     const starField = new THREE.Points(starGeo, starMat);
     scene.add(starField);
 
@@ -2151,59 +2333,545 @@
       lasers.push({ mesh: beam, dir, life: 1.2 });
     }
 
-    // 漂浮太空人與彗星群組
+    // ==========================================================================
+    // 1. 精細程式化太空人 (Astronaut) + 彗星 (Comet) 群組
+    // ==========================================================================
     const astroCometGroup = new THREE.Group();
     scene.add(astroCometGroup);
 
     const astronaut = new THREE.Group();
-    const astroBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.45, 0.55, 0.35),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+    const suitWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.42, metalness: 0.12 });
+    const suitJointMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.55 });
+    const suitRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, metalness: 0.2 });
+    const visorGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.18,
+      metalness: 0.9,
+      roughness: 0.15
+    });
+
+    // 軀幹與腰帶環
+    const astroTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.56, 16), suitWhiteMat);
+    astronaut.add(astroTorso);
+
+    const astroCollar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.036, 10, 20), suitJointMat);
+    astroCollar.rotation.x = Math.PI / 2;
+    astroCollar.position.y = 0.28;
+    astronaut.add(astroCollar);
+
+    const astroBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.065, 16), suitRedMat);
+    astroBelt.position.y = -0.22;
+    astronaut.add(astroBelt);
+
+    // 胸前控制台 (DCM) 與狀態指示燈
+    const chestDCM = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.1), suitJointMat);
+    chestDCM.position.set(0, 0.05, 0.21);
+    astronaut.add(chestDCM);
+
+    const chestLedCyan = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.6 })
     );
-    const astroHead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.26, 16, 16),
-      new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.15 })
+    chestLedCyan.position.set(-0.06, 0.08, 0.265);
+    const chestLedGreen = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 1.6 })
     );
-    astroHead.position.y = 0.42;
-    astronaut.add(astroBody, astroHead);
+    chestLedGreen.position.set(0.0, 0.08, 0.265);
+    const chestDial = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.04, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.6 })
+    );
+    chestDial.position.set(0.06, 0.02, 0.26);
+    astronaut.add(chestLedCyan, chestLedGreen, chestDial);
+
+    // 頭盔與高反光金色面罩
+    const astroHelmet = new THREE.Mesh(new THREE.SphereGeometry(0.23, 24, 24), suitWhiteMat);
+    astroHelmet.position.set(0, 0.47, 0);
+    astronaut.add(astroHelmet);
+
+    const astroVisor = new THREE.Mesh(
+      new THREE.SphereGeometry(0.205, 24, 18, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.22, Math.PI * 0.56),
+      visorGoldMat
+    );
+    astroVisor.position.set(0, 0.47, 0.045);
+    astronaut.add(astroVisor);
+
+    // 生命維持系統背包 (PLSS) + 雙氧氣筒 + 通訊天線
+    const plssPack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.52, 0.2), suitWhiteMat);
+    plssPack.position.set(0, 0.05, -0.22);
+    astronaut.add(plssPack);
+
+    [-0.1, 0.1].forEach((oxX) => {
+      const oxyTank = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.42, 12), suitJointMat);
+      oxyTank.position.set(oxX, 0.04, -0.32);
+      astronaut.add(oxyTank);
+    });
+
+    const plssVent = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.12, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.4 })
+    );
+    plssVent.position.set(0, 0.18, -0.325);
+    astronaut.add(plssVent);
+
+    const astroAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.36, 8), suitJointMat);
+    astroAntenna.position.set(0.13, 0.46, -0.25);
+    const astroBeaconMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.4 });
+    const astroBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), astroBeaconMat);
+    astroBeacon.position.set(0.13, 0.65, -0.25);
+    astronaut.add(astroAntenna, astroBeacon);
+
+    // 分節式雙臂（上臂、肘關節、前臂、手套）
+    function createAstroArm(side) {
+      const armGroup = new THREE.Group();
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), suitJointMat);
+      armGroup.add(shoulder);
+
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.056, 0.25, 12), suitWhiteMat);
+      upperArm.position.set(side * 0.04, -0.13, 0.03);
+      upperArm.rotation.z = side * 0.28;
+      upperArm.rotation.x = -0.25;
+      armGroup.add(upperArm);
+
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), suitJointMat);
+      elbow.position.set(side * 0.08, -0.25, 0.07);
+      armGroup.add(elbow);
+
+      const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.048, 0.23, 12), suitWhiteMat);
+      foreArm.position.set(side * 0.05, -0.33, 0.17);
+      foreArm.rotation.x = -0.85;
+      foreArm.rotation.z = -side * 0.2;
+      armGroup.add(foreArm);
+
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), suitRedMat);
+      glove.position.set(side * 0.02, -0.4, 0.27);
+      armGroup.add(glove);
+
+      armGroup.position.set(side * 0.28, 0.2, 0);
+      return armGroup;
+    }
+    const astroArmL = createAstroArm(-1);
+    astroArmL.rotation.x = 0.2;
+    const astroArmR = createAstroArm(1);
+    astroArmR.rotation.x = -0.55;
+    astroArmR.rotation.z = 0.25;
+    astronaut.add(astroArmL, astroArmR);
+
+    // 分節式雙腿與太空靴
+    function createAstroLeg(side) {
+      const legGroup = new THREE.Group();
+      const hip = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 12), suitJointMat);
+      legGroup.add(hip);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.072, 0.3, 12), suitWhiteMat);
+      thigh.position.set(0, -0.15, 0.04);
+      thigh.rotation.x = -0.25;
+      legGroup.add(thigh);
+
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), suitJointMat);
+      knee.position.set(0, -0.29, 0.08);
+      legGroup.add(knee);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.062, 0.28, 12), suitWhiteMat);
+      shin.position.set(0, -0.43, 0.03);
+      shin.rotation.x = 0.35;
+      legGroup.add(shin);
+
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.095, 0.21), suitJointMat);
+      boot.position.set(0, -0.56, 0.02);
+      legGroup.add(boot);
+
+      legGroup.position.set(side * 0.12, -0.28, 0);
+      return legGroup;
+    }
+    const astroLegL = createAstroLeg(-1);
+    astroLegL.rotation.x = -0.15;
+    const astroLegR = createAstroLeg(1);
+    astroLegR.rotation.x = 0.22;
+    astronaut.add(astroLegL, astroLegR);
+
+    // 曲線安全繫繩 (Tether)
+    const tetherCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.2, -0.22, -0.15),
+      new THREE.Vector3(-0.55, -0.35, -0.55),
+      new THREE.Vector3(-0.85, -0.12, -1.05),
+      new THREE.Vector3(-1.35, -0.4, -1.5)
+    ]);
+    const tetherMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(tetherCurve, 18, 0.012, 6, false),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.5 })
+    );
+    astronaut.add(tetherMesh);
+
+    // 噴射背包微弱氣流粒子
+    const thrusterCount = 18;
+    const thrusterGeo = new THREE.BufferGeometry();
+    const thrusterPos = new Float32Array(thrusterCount * 3);
+    const thrusterData = [];
+    for (let i = 0; i < thrusterCount; i++) {
+      const life = Math.random();
+      thrusterData.push({ life, side: i % 2 === 0 ? -0.12 : 0.12, speed: 0.6 + Math.random() * 0.5 });
+      thrusterPos[i * 3] = thrusterData[i].side;
+      thrusterPos[i * 3 + 1] = 0.22;
+      thrusterPos[i * 3 + 2] = -0.36 - life * 0.5;
+    }
+    thrusterGeo.setAttribute("position", new THREE.BufferAttribute(thrusterPos, 3));
+    const thrusterParticles = new THREE.Points(
+      thrusterGeo,
+      new THREE.PointsMaterial({
+        size: 0.15,
+        map: starGlowTex,
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    astronaut.add(thrusterParticles);
+
+    const astroHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    astronaut.add(astroHitMesh);
+    astronaut.scale.setScalar(1.12);
     astronaut.position.set(11, 3.2, 11);
     astroCometGroup.add(astronaut);
 
+    // ==========================================================================
+    // 2. 不規則冰岩彗星與雙層反太陽方向漸層彗尾 (Comet)
+    // ==========================================================================
     const cometGroup = new THREE.Group();
-    const cometHead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.35, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+
+    // 使用空間座標雜湊對 Icosahedron 頂點做一致微擾動，保證無破面裂縫
+    const cometCoreGeo = new THREE.IcosahedronGeometry(0.46, 2);
+    const cometPosAttr = cometCoreGeo.attributes.position;
+    for (let i = 0; i < cometPosAttr.count; i++) {
+      const vx = cometPosAttr.getX(i);
+      const vy = cometPosAttr.getY(i);
+      const vz = cometPosAttr.getZ(i);
+      const qx = Math.round(vx * 1000) / 1000;
+      const qy = Math.round(vy * 1000) / 1000;
+      const qz = Math.round(vz * 1000) / 1000;
+      const n = Math.sin(qx * 12.9898 + qy * 78.233 + qz * 37.719) * 43758.5453;
+      const crater = 0.84 + (n - Math.floor(n)) * 0.34;
+      cometPosAttr.setXYZ(i, vx * crater * 1.12, vy * crater * 0.92, vz * crater * 1.05);
+    }
+    cometCoreGeo.computeVertexNormals();
+
+    const iceRockTex = createIceRockTexture();
+    const cometCoreMesh = new THREE.Mesh(
+      cometCoreGeo,
+      new THREE.MeshStandardMaterial({
+        map: iceRockTex.map,
+        bumpMap: iceRockTex.bumpMap,
+        bumpScale: 0.08,
+        roughness: 0.85,
+        metalness: 0.08
+      })
     );
-    const cometTail = new THREE.Mesh(
-      new THREE.ConeGeometry(0.32, 3.6, 16),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+    cometGroup.add(cometCoreMesh);
+
+    // 柔和青藍色彗髮 (Coma)
+    const cometComaShell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.66, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
     );
-    cometTail.rotation.x = -Math.PI / 2;
-    cometTail.position.z = -1.8;
-    cometGroup.add(cometHead, cometTail);
+    cometGroup.add(cometComaShell);
+
+    const cometComaGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createRadialGlowTexture(128, "rgba(224, 242, 254, 0.95)", "rgba(56, 189, 248, 0.42)"),
+        color: 0xbae6fd,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    cometComaGlow.scale.set(2.4, 2.4, 1);
+    cometGroup.add(cometComaGlow);
+
+    // 雙層彗尾群組（始終沿太陽反方向延伸）
+    const cometTailGroup = new THREE.Group();
+    cometGroup.add(cometTailGroup);
+
+    const ionTailGeo = new THREE.CylinderGeometry(0.18, 0.44, 6.6, 24, 1, true);
+    ionTailGeo.translate(0, -3.3, 0);
+    ionTailGeo.rotateX(-Math.PI / 2);
+    const ionTailMat = new THREE.MeshBasicMaterial({
+      map: createTailGradientTexture("rgba(224, 242, 254, 0.88)", "rgba(56, 189, 248, 0.42)"),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    const ionTailMesh = new THREE.Mesh(ionTailGeo, ionTailMat);
+    cometTailGroup.add(ionTailMesh);
+
+    const dustTailGeo = new THREE.CylinderGeometry(0.28, 1.05, 5.5, 24, 1, true);
+    dustTailGeo.translate(0, -2.75, 0);
+    dustTailGeo.rotateX(-Math.PI / 2);
+    const dustTailMat = new THREE.MeshBasicMaterial({
+      map: createTailGradientTexture("rgba(254, 243, 199, 0.48)", "rgba(125, 211, 252, 0.22)"),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    const dustTailMesh = new THREE.Mesh(dustTailGeo, dustTailMat);
+    dustTailMesh.rotation.y = 0.14;
+    cometTailGroup.add(dustTailMesh);
+
+    const cometHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    cometGroup.add(cometHitMesh);
     astroCometGroup.add(cometGroup);
 
-    // 深空觀測太空站群組
+    // 沿彗星軌跡飄散的細小冰晶微粒池（置於 astroCometGroup 避免干擾 cometGroup 點擊判斷）
+    const cometIceCount = 48;
+    const cometIceGeo = new THREE.BufferGeometry();
+    const cometIcePos = new Float32Array(cometIceCount * 3);
+    const cometIceParticles = [];
+    for (let i = 0; i < cometIceCount; i++) {
+      cometIceParticles.push({
+        pos: new THREE.Vector3(21, 5.2, 0),
+        vel: new THREE.Vector3(0, 0, 0),
+        age: Math.random() * 2.2,
+        maxAge: 1.5 + Math.random() * 1.1
+      });
+    }
+    cometIceGeo.setAttribute("position", new THREE.BufferAttribute(cometIcePos, 3));
+    const cometIcePoints = new THREE.Points(
+      cometIceGeo,
+      new THREE.PointsMaterial({
+        size: 0.26,
+        map: starGlowTex,
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    astroCometGroup.add(cometIcePoints);
+
+    // ==========================================================================
+    // 3. 高細節深空觀測人造衛星 (Satellite / Station)
+    // ==========================================================================
     const stationGroup = new THREE.Group();
     scene.add(stationGroup);
 
-    const stCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.28, 2.2, 16),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.3 })
+    const goldFoilTex = createGoldFoilTextures();
+    const goldFoilMat = new THREE.MeshStandardMaterial({
+      map: goldFoilTex.map,
+      bumpMap: goldFoilTex.bumpMap,
+      bumpScale: 0.04,
+      metalness: 0.85,
+      roughness: 0.28
+    });
+    const metalFrameMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.28 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.4 });
+    const solarPanelMat = new THREE.MeshStandardMaterial({
+      map: createSolarPanelTexture(),
+      metalness: 0.65,
+      roughness: 0.24,
+      emissive: 0x0f172a,
+      emissiveIntensity: 0.22
+    });
+
+    // 八角柱金色隔熱箔 (MLI) 主艙體
+    const satBus = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.45, 8), goldFoilMat);
+    stationGroup.add(satBus);
+
+    // 上下結構法蘭環
+    [-0.72, 0.72].forEach((yPos) => {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.12, 16), metalFrameMat);
+      collar.position.y = yPos;
+      stationGroup.add(collar);
+    });
+
+    // 側面光學觀測鏡頭模組
+    const sensorBay = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.36, 16), darkMetalMat);
+    sensorBay.rotation.x = Math.PI / 2;
+    sensorBay.position.set(0, 0.15, 0.6);
+    const sensorLens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.05, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x38bdf8, emissiveIntensity: 0.75, metalness: 0.9, roughness: 0.1 })
     );
-    const stRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.95, 0.09, 12, 36),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.5 })
+    sensorLens.rotation.x = Math.PI / 2;
+    sensorLens.position.set(0, 0.15, 0.78);
+    stationGroup.add(sensorBay, sensorLens);
+
+    // 兩側對稱多片式深藍色太陽能電池板
+    function buildSolarWing(dirX) {
+      const wingPivot = new THREE.Group();
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.3, 10), metalFrameMat);
+      boom.rotation.z = Math.PI / 2;
+      boom.position.x = dirX * 1.65;
+      wingPivot.add(boom);
+
+      for (let p = 0; p < 3; p++) {
+        const panelX = dirX * (1.05 + p * 0.96);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.045, 0.84), metalFrameMat);
+        frame.position.x = panelX;
+        const cells = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.052, 0.78), solarPanelMat);
+        cells.position.x = panelX;
+        wingPivot.add(frame, cells);
+      }
+      wingPivot.position.set(dirX * 0.56, 0, 0);
+      return wingPivot;
+    }
+    const solarWingLeft = buildSolarWing(-1);
+    const solarWingRight = buildSolarWing(1);
+    stationGroup.add(solarWingLeft, solarWingRight);
+
+    // 頂部拋物面高增益碟形天線與通訊探針
+    const dishPoints = [];
+    for (let i = 0; i <= 10; i++) {
+      const r = (i / 10) * 0.62;
+      const y = (r * r) * 0.52;
+      dishPoints.push(new THREE.Vector2(r, y));
+    }
+    const dishMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.85,
+      roughness: 0.2,
+      side: THREE.DoubleSide
+    });
+    const dishGroup = new THREE.Group();
+    const dishBowl = new THREE.Mesh(new THREE.LatheGeometry(dishPoints, 28), dishMat);
+    dishGroup.add(dishBowl);
+
+    // 三腳饋源支架與通訊探針
+    for (let k = 0; k < 3; k++) {
+      const ang = (k / 3) * Math.PI * 2;
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.52, 6), darkMetalMat);
+      strut.position.set(Math.cos(ang) * 0.22, 0.28, Math.sin(ang) * 0.22);
+      strut.lookAt(0, 0.52, 0);
+      strut.rotateX(Math.PI / 2);
+      dishGroup.add(strut);
+    }
+    const feedHorn = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.14, 12), goldFoilMat);
+    feedHorn.position.y = 0.52;
+    const commsProbe = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.022, 0.68, 8), metalFrameMat);
+    commsProbe.position.y = 0.86;
+    dishGroup.add(feedHorn, commsProbe);
+
+    dishGroup.position.set(0, 0.82, 0);
+    dishGroup.rotation.z = 0.18;
+    dishGroup.rotation.x = 0.15;
+    stationGroup.add(dishGroup);
+
+    // 底部推進噴嘴與微弱閃爍紅／綠導航訊號燈
+    const thrusterNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 14, 1, true), darkMetalMat);
+    thrusterNozzle.position.y = -0.9;
+    stationGroup.add(thrusterNozzle);
+
+    const navRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 });
+    const navGreenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.2 });
+    const navRedLight = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), navRedMat);
+    navRedLight.position.set(-0.46, -0.82, 0.25);
+    const navGreenLight = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), navGreenMat);
+    navGreenLight.position.set(0.46, -0.82, 0.25);
+    stationGroup.add(navRedLight, navGreenLight);
+
+    const stationHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
     );
-    stRing.rotation.x = Math.PI / 2;
-    stationGroup.add(stCore, stRing);
+    stationGroup.add(stationHitMesh);
+
+    stationGroup.scale.setScalar(1.22);
     stationGroup.position.set(-14, 4.5, -13);
+
+    // ==========================================================================
+    // 4. 背景高速光針狀流星 (Shooting Stars，漸層透明拖尾，無任何方形幾何)
+    // ==========================================================================
+    const shootingStarsGroup = new THREE.Group();
+    scene.add(shootingStarsGroup);
+
+    const shootingStarTailTex = createTailGradientTexture("rgba(255, 255, 255, 1)", "rgba(125, 211, 252, 0.6)");
+    const shootingStarNeedleGeo = new THREE.CylinderGeometry(0.036, 0.004, 1.0, 8, 1, true);
+    shootingStarNeedleGeo.rotateX(Math.PI / 2);
+
+    const shootingStars = [];
+    let nextShootingStarTime = 1.6;
+
+    function spawnShootingStar() {
+      const group = new THREE.Group();
+      const needleMat = new THREE.MeshBasicMaterial({
+        map: shootingStarTailTex,
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+      const needle = new THREE.Mesh(shootingStarNeedleGeo, needleMat);
+      const length = 4.5 + Math.random() * 4.5;
+      needle.scale.set(1, 1, length);
+      group.add(needle);
+
+      const headGlowMat = new THREE.SpriteMaterial({
+        map: starGlowTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const headGlow = new THREE.Sprite(headGlowMat);
+      headGlow.scale.set(0.32, 0.32, 1);
+      headGlow.position.z = length * 0.48;
+      group.add(headGlow);
+
+      // 隨機背景起始點與飛掠方向（遠離中央星球群）
+      const theta = Math.random() * Math.PI * 2;
+      const radius = 36 + Math.random() * 26;
+      const startPos = new THREE.Vector3(
+        Math.cos(theta) * radius,
+        10 + Math.random() * 24,
+        Math.sin(theta) * radius
+      );
+      group.position.copy(startPos);
+
+      const tangent = new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta));
+      if (Math.random() > 0.5) tangent.negate();
+      const dir = tangent
+        .add(new THREE.Vector3((Math.random() - 0.5) * 0.45, -0.25 - Math.random() * 0.4, (Math.random() - 0.5) * 0.45))
+        .normalize();
+
+      group.lookAt(startPos.clone().add(dir));
+      shootingStarsGroup.add(group);
+      shootingStars.push({
+        group,
+        needleMat,
+        headGlowMat,
+        vel: dir.multiplyScalar(28 + Math.random() * 20),
+        age: 0,
+        maxLife: 0.75 + Math.random() * 0.65
+      });
+    }
 
     function applySceneVisibility() {
       orbitsGroup.visible = appConfig.showOrbits !== false;
       shipGroup.visible = appConfig.showShip !== false;
       astroCometGroup.visible = appConfig.showAstronautComet !== false;
-      stationGroup.visible = appConfig.showBeltStation !== false;
+      const showSatAndMeteors = appConfig.showBeltStation !== false;
+      stationGroup.visible = showSatAndMeteors;
+      shootingStarsGroup.visible = showSatAndMeteors;
     }
 
     /**
@@ -2403,7 +3071,7 @@
         return;
       }
 
-      // 2. 偵測巡邏飛船與太空人/彗星互動
+      // 2. 偵測巡邏飛船、太空人、彗星與人造衛星互動
       if (appConfig.showShip && raycaster.intersectObject(shipHitMesh, false).length > 0) {
         fireShipLaser();
         return;
@@ -2421,7 +3089,14 @@
           document.getElementById("laser-count").textContent = laserCounter;
           spaceAudio.playCometChime();
           showToast("☄️ 捕捉到星際彗星許願光輝！");
+          return;
         }
+      }
+      if (appConfig.showBeltStation && raycaster.intersectObject(stationGroup, true).length > 0) {
+        laserCounter++;
+        document.getElementById("laser-count").textContent = laserCounter;
+        spaceAudio.playRadioBeep();
+        showToast("🛰️ 深空觀測衛星回傳遙測訊號！");
       }
     });
 
@@ -2855,22 +3530,94 @@
         }
       }
 
-      // 漂浮太空人與彗星動態
+      // 漂浮太空人微重力動態、推進器微粒與彗星（反太陽方向雙層彗尾 + 冰晶微粒）
       if (appConfig.showAstronautComet) {
-        astronaut.rotation.x += dt * 0.4;
-        astronaut.rotation.y += dt * 0.55;
-        astronaut.position.y = 3.2 + Math.sin(elapsed * 1.4) * 0.5;
+        astronaut.rotation.x = Math.sin(elapsed * 0.65) * 0.22;
+        astronaut.rotation.y += dt * 0.35;
+        astronaut.rotation.z = Math.cos(elapsed * 0.5) * 0.16;
+        astronaut.position.y = 3.2 + Math.sin(elapsed * 1.4) * 0.45;
+        astroBeaconMat.emissiveIntensity = 0.6 + Math.abs(Math.sin(elapsed * 3.2)) * 1.2;
 
+        // 背包微弱氣流粒子更新
+        const tAttr = thrusterGeo.attributes.position;
+        for (let i = 0; i < thrusterCount; i++) {
+          const td = thrusterData[i];
+          td.life += dt * td.speed;
+          if (td.life > 1) td.life -= 1;
+          tAttr.setXYZ(
+            i,
+            td.side + Math.sin(elapsed * 8 + i) * 0.025 * td.life,
+            0.22 + Math.cos(elapsed * 7 + i) * 0.025 * td.life,
+            -0.36 - td.life * 0.65
+          );
+        }
+        tAttr.needsUpdate = true;
+
+        // 彗星公轉、彗核不規則自轉與反太陽方向彗尾
         const cAngle = -elapsed * 0.32;
-        const cNext = cAngle - 0.05;
-        cometGroup.position.set(Math.cos(cAngle) * 21, 5.2, Math.sin(cAngle) * 21);
-        cometGroup.lookAt(Math.cos(cNext) * 21, 5.2, Math.sin(cNext) * 21);
+        cometGroup.position.set(Math.cos(cAngle) * 21, 5.2 + Math.sin(elapsed * 0.8) * 0.4, Math.sin(cAngle) * 21);
+        cometCoreMesh.rotation.x += dt * 0.45;
+        cometCoreMesh.rotation.y += dt * 0.7;
+        cometTailGroup.lookAt(
+          cometGroup.position.x * 2,
+          cometGroup.position.y * 2,
+          cometGroup.position.z * 2
+        );
+
+        // 沿反太陽方向飄散的冰晶微粒
+        const awayDir = cometGroup.position.clone().normalize();
+        const iceAttr = cometIceGeo.attributes.position;
+        for (let i = 0; i < cometIceCount; i++) {
+          const p = cometIceParticles[i];
+          p.age += dt;
+          if (p.age >= p.maxAge) {
+            p.age = 0;
+            p.pos.copy(cometGroup.position).add(
+              new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4)
+            );
+            p.vel
+              .copy(awayDir)
+              .multiplyScalar(2.6 + Math.random() * 2.2)
+              .add(new THREE.Vector3((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.8));
+          } else {
+            p.pos.addScaledVector(p.vel, dt);
+          }
+          iceAttr.setXYZ(i, p.pos.x, p.pos.y, p.pos.z);
+        }
+        iceAttr.needsUpdate = true;
       }
 
-      // 太空站旋轉
+      // 人造衛星姿態微調、太陽能板追日、訊號燈閃爍與高速流星更新
       if (appConfig.showBeltStation) {
-        stRing.rotation.z += dt * 0.75;
+        stationGroup.rotation.y += dt * 0.18;
         stationGroup.position.y = 4.5 + Math.sin(elapsed * 1.1) * 0.35;
+        const wingTilt = Math.sin(elapsed * 0.45) * 0.25;
+        solarWingLeft.rotation.x = wingTilt;
+        solarWingRight.rotation.x = wingTilt;
+        const pulse = Math.sin(elapsed * 4.0) > 0;
+        navRedMat.emissiveIntensity = pulse ? 1.8 : 0.15;
+        navGreenMat.emissiveIntensity = pulse ? 0.15 : 1.8;
+
+        if (elapsed > nextShootingStarTime) {
+          spawnShootingStar();
+          nextShootingStarTime = elapsed + 2.2 + Math.random() * 2.8;
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const s = shootingStars[i];
+          s.age += dt;
+          const progress = s.age / s.maxLife;
+          if (progress >= 1) {
+            shootingStarsGroup.remove(s.group);
+            s.needleMat.dispose();
+            s.headGlowMat.dispose();
+            shootingStars.splice(i, 1);
+          } else {
+            s.group.position.addScaledVector(s.vel, dt);
+            const fade = Math.sin(progress * Math.PI);
+            s.needleMat.opacity = fade * 0.92;
+            s.headGlowMat.opacity = fade * 0.95;
+          }
+        }
       }
 
       // 攝影機平滑對焦或自動巡航
