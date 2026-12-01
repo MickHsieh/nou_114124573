@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4x4 記憶翻牌挑戰｜趣味腦力配對</title>
+  <!-- 引入 Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <!-- 引入 Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ==========================================================================
+       全域樣式與 3D 翻牌動畫設定
+       ========================================================================== */
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 3D 透視舞台 */
+    .perspective-stage {
+      perspective: 1000px;
+    }
+
+    /* 卡片本體旋轉容器 */
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .card-item.flipped .card-inner,
+    .card-item.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* 卡片正反面共用樣式 */
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 卡片背面（未翻開） */
+    .card-back {
+      background: linear-gradient(135deg, #312e81 0%, #4338ca 50%, #3730a3 100%);
+      border: 2px solid rgba(165, 180, 252, 0.35);
+      overflow: hidden;
+    }
+
+    .card-back::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 0.7rem;
+      border: 1px dashed rgba(199, 210, 254, 0.3);
+      pointer-events: none;
+    }
+
+    .card-item:not(.flipped):not(.matched):hover .card-back {
+      border-color: #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+    }
+
+    /* 卡片正面（翻開圖案） */
+    .card-front {
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+      border: 2px solid #cbd5e1;
+      transform: rotateY(180deg);
+    }
+
+    /* 配對成功發光脈衝效果 */
+    .card-item.matched .card-front {
+      background: linear-gradient(145deg, #ecfdf5 0%, #d1fae5 100%);
+      border-color: #34d399;
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.65);
+      animation: matchBounce 0.45s ease;
+    }
+
+    @keyframes matchBounce {
+      0% { transform: rotateY(180deg) scale(1); }
+      45% { transform: rotateY(180deg) scale(1.1); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    /* 配對錯誤輕微搖晃動畫 */
+    @keyframes shakeCard {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      25% { transform: rotateY(180deg) translateX(-6px); }
+      75% { transform: rotateY(180deg) translateX(6px); }
+    }
+
+    .card-item.wrong .card-inner {
+      animation: shakeCard 0.35s ease;
+    }
+
+    /* 過關慶祝煙火畫布 */
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* 彈窗進場動畫 */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: modalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between py-5 px-4 sm:py-8">
+
+  <!-- 過關煙火特效畫布 -->
+  <canvas id="fireworks-canvas"></canvas>
+
+  <!-- 頂部通知小提示 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+    <div id="toast-msg" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-indigo-500/95 text-white shadow-lg backdrop-blur-md">
+      已切換牌組
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       1. 頂部標題、主題牌組與音效設定列
+       ===================================================================== -->
+  <header class="w-full max-w-lg space-y-3 z-10">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/30">
+          🃏
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">4x4 記憶翻牌挑戰</h1>
+          <p class="text-[11px] sm:text-xs text-indigo-200/80">找出所有成對圖案，挑戰最少步數！</p>
+        </div>
+      </div>
+
+      <!-- 音效與偷看提示按鈕 -->
+      <div class="flex items-center gap-2">
+        <button id="btn-peek" type="button" title="記憶提示（偷看 1.5 秒）" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-amber-300 transition active:scale-95 cursor-pointer">
+          👁️ 提示 (<span id="peek-left">2</span>)
+        </button>
+        <button id="btn-sound" type="button" aria-label="音效開關" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm transition active:scale-95 cursor-pointer">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- 主題牌組與挑戰模式切換列 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-2xl p-2 backdrop-blur-md">
+      <div class="flex items-center gap-1" role="group" aria-label="牌組主題">
+        <button type="button" data-theme="space" class="theme-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500 text-white shadow-xs transition cursor-pointer">
+          🚀 太空
+        </button>
+        <button type="button" data-theme="animals" class="theme-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 transition cursor-pointer">
+          🦊 動物
+        </button>
+        <button type="button" data-theme="food" class="theme-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 transition cursor-pointer">
+          🍩 美食
+        </button>
+      </div>
+
+      <!-- 計時模式切換（自由計時 vs 60秒限時挑戰） -->
+      <button id="btn-mode" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 transition cursor-pointer">
+        ⏱️ 模式：自由計時
+      </button>
+    </div>
+
+    <!-- 數據儀表板：翻牌次數、計時器、配對進度、最佳紀錄 -->
+    <div class="grid grid-cols-4 gap-2 text-center">
+      <div class="bg-slate-900/80 border border-white/10 rounded-2xl py-2.5 px-2 backdrop-blur-md">
+        <span class="block text-[11px] text-slate-400">翻牌次數</span>
+        <span id="stat-moves" class="text-lg sm:text-xl font-extrabold text-sky-400">0</span>
+      </div>
+      <div class="bg-slate-900/80 border border-white/10 rounded-2xl py-2.5 px-2 backdrop-blur-md">
+        <span id="timer-label" class="block text-[11px] text-slate-400">經過時間</span>
+        <span id="stat-time" class="text-lg sm:text-xl font-extrabold text-amber-300">00:00</span>
+      </div>
+      <div class="bg-slate-900/80 border border-white/10 rounded-2xl py-2.5 px-2 backdrop-blur-md">
+        <span class="block text-[11px] text-slate-400">配對進度</span>
+        <span id="stat-matches" class="text-lg sm:text-xl font-extrabold text-emerald-400">0 / 8</span>
+      </div>
+      <div class="bg-slate-900/80 border border-white/10 rounded-2xl py-2.5 px-2 backdrop-blur-md">
+        <span class="block text-[11px] text-slate-400">最佳步數</span>
+        <span id="stat-best" class="text-lg sm:text-xl font-extrabold text-purple-300">--</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. 中央 4x4 記憶翻牌網格區（自適應手機與桌面版）
+       ===================================================================== -->
+  <main class="w-full max-w-lg my-4 z-10 flex items-center justify-center">
+    <div id="card-grid" class="w-full aspect-square max-h-[460px] grid grid-cols-4 gap-2.5 sm:gap-3.5 perspective-stage">
+      <!-- 由 JavaScript 動態生成 16 張卡片 -->
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       3. 底部重新開始按鈕區
+       ===================================================================== -->
+  <footer class="w-full max-w-lg z-10 flex flex-col items-center gap-2">
+    <button
+      id="btn-restart"
+      type="button"
+      class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 hover:opacity-95 active:scale-[0.98] text-white font-extrabold text-base tracking-wide shadow-lg shadow-indigo-600/35 border border-white/20 transition cursor-pointer flex items-center justify-center gap-2"
+    >
+      <span>🔄 重新開始洗牌</span>
+    </button>
+    <p class="text-[11px] text-slate-400">點擊卡片翻開配對 · 連續配對成功可獲得連擊音效</p>
+  </footer>
+
+  <!-- =====================================================================
+       4. 過關 / 時間到結算彈窗（取代原生 alert）
+       ===================================================================== -->
+  <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-slate-900 border border-indigo-400/35 rounded-3xl p-6 text-center shadow-2xl animate-modal">
+      <div id="result-emoji" class="text-5xl mb-3">🏆</div>
+      <h2 id="result-title" class="text-2xl font-black text-white mb-1">恭喜全數配對成功！</h2>
+      <p id="result-subtitle" class="text-xs text-indigo-200/80 mb-5">你的記憶力表現相當出色！</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+          <span class="block text-xs text-slate-400">總翻牌次數</span>
+          <span id="res-moves" class="text-xl font-extrabold text-sky-400">0 步</span>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+          <span class="block text-xs text-slate-400">挑戰耗時</span>
+          <span id="res-time" class="text-xl font-extrabold text-amber-300">00:00</span>
+        </div>
+      </div>
+
+      <div id="new-record-badge" class="hidden mb-4 py-1.5 px-3 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+        🎉 刷新歷史最少翻牌新紀錄！
+      </div>
+
+      <button
+        id="btn-play-again"
+        type="button"
+        class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-bold text-sm shadow-lg transition cursor-pointer"
+      >
+        再玩一局 🚀
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 4x4 記憶翻牌挑戰 - 核心遊戲邏輯與音效引擎
+     * ==========================================================================
+     */
+    const THEMES = {
+      space: {
+        name: "太空星際",
+        icons: ["🚀", "🪐", "👨‍🚀", "☄️", "🛸", "🌕", "👾", "🔭"]
+      },
+      animals: {
+        name: "可愛動物",
+        icons: ["🦊", "🐼", "🐨", "🦁", "🐸", "🐙", "🦄", "🐧"]
+      },
+      food: {
+        name: "甜點美食",
+        icons: ["🍩", "🍣", "🍕", "🍔", "🍓", "🧁", "🥑", "🧋"]
+      }
+    };
+
+    const BEST_MOVES_KEY = "memory_4x4_best_moves_v1";
+    const COUNTDOWN_LIMIT = 60; // 限時模式 60 秒
+
+    // 遊戲狀態變數
+    let currentTheme = "space";
+    let isCountdownMode = false; // false: 自由正計時, true: 60秒倒數
+    let moves = 0;
+    let matchedPairs = 0;
+    let comboCount = 0;
+    let peekRemaining = 2;
+    let secondsElapsed = 0;
+    let timerInterval = null;
+    let hasStarted = false;
+    let isBoardLocked = false;
+    let flippedCards = [];
+
+    // ==========================================================================
+    // Web Audio API 程式化合成音效引擎（零外部音檔依賴）
+    // ==========================================================================
+    const soundFX = {
+      ctx: null,
+      enabled: true,
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      },
+      playFlip() {
+        if (!this.enabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      },
+      playMatch(combo = 1) {
+        if (!this.enabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const baseFreq = 523.25 * Math.pow(1.06, Math.min(combo - 1, 6)); // 連擊音高遞增
+        [baseFreq, baseFreq * 1.25, baseFreq * 1.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.14, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.26);
+        });
+      },
+      playMismatch() {
+        if (!this.enabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.linearRampToValueAtTime(150, now + 0.18);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      },
+      playWin() {
+        if (!this.enabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+          gain.gain.setValueAtTime(0.16, now + idx * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.36);
+        });
+      }
+    };
+
+    // ==========================================================================
+    // 過關煙火粒子動畫引擎
+    // ==========================================================================
+    const fwCanvas = document.getElementById("fireworks-canvas");
+    const fwCtx = fwCanvas.getContext("2d");
+    let fireworksParticles = [];
+    let fireworksActive = false;
+
+    function resizeFireworksCanvas() {
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeFireworksCanvas);
+    resizeFireworksCanvas();
+
+    function spawnFireworkBurst(x, y) {
+      const colors = ["#38bdf8", "#fbbf24", "#34d399", "#f472b6", "#a78bfa", "#fb7185"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < 42; i++) {
+        const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.2;
+        const speed = 2.2 + Math.random() * 4.8;
+        fireworksParticles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color,
+          size: 2.5 + Math.random() * 2.5
+        });
+      }
+    }
+
+    function startFireworksCelebration() {
+      fireworksActive = true;
+      let bursts = 0;
+      const burstTimer = setInterval(() => {
+        spawnFireworkBurst(
+          fwCanvas.width * (0.2 + Math.random() * 0.6),
+          fwCanvas.height * (0.18 + Math.random() * 0.4)
+        );
+        bursts++;
+        if (bursts >= 7) clearInterval(burstTimer);
+      }, 360);
+
+      function renderLoop() {
+        if (!fireworksActive && fireworksParticles.length === 0) {
+          fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+          return;
+        }
+        fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+        for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+          const p = fireworksParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08; // 重力下墜
+          p.alpha -= 0.016;
+          if (p.alpha <= 0) {
+            fireworksParticles.splice(i, 1);
+            continue;
+          }
+          fwCtx.globalAlpha = p.alpha;
+          fwCtx.fillStyle = p.color;
+          fwCtx.beginPath();
+          fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fwCtx.fill();
+        }
+        fwCtx.globalAlpha = 1;
+        requestAnimationFrame(renderLoop);
+      }
+      renderLoop();
+    }
+
+    // ==========================================================================
+    // 輔助工具函式
+    // ==========================================================================
+    let toastTimeout = null;
+    function showToast(text) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = text;
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 2000);
+    }
+
+    function formatTime(totalSec) {
+      const clamped = Math.max(0, totalSec);
+      const mins = String(Math.floor(clamped / 60)).padStart(2, "0");
+      const secs = String(clamped % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    // Fisher-Yates 洗牌演算法
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function loadBestMoves() {
+      const saved = localStorage.getItem(BEST_MOVES_KEY);
+      document.getElementById("stat-best").textContent = saved ? `${saved} 步` : "--";
+      return saved ? Number(saved) : null;
+    }
+
+    // ==========================================================================
+    // 計時器控制
+    // ==========================================================================
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        if (isCountdownMode) {
+          const left = COUNTDOWN_LIMIT - secondsElapsed;
+          const timeEl = document.getElementById("stat-time");
+          timeEl.textContent = formatTime(left);
+          if (left <= 10) {
+            timeEl.classList.add("text-rose-400", "animate-pulse");
+          }
+          if (left <= 0) {
+            stopTimer();
+            handleGameOver(false);
+          }
+        } else {
+          document.getElementById("stat-time").textContent = formatTime(secondsElapsed);
+        }
+      }, 1000);
+    }
+
+    // ==========================================================================
+    // 初始化與重新開始遊戲
+    // ==========================================================================
+    function initGame() {
+      stopTimer();
+      fireworksActive = false;
+      moves = 0;
+      matchedPairs = 0;
+      comboCount = 0;
+      peekRemaining = 2;
+      secondsElapsed = 0;
+      hasStarted = false;
+      isBoardLocked = false;
+      flippedCards = [];
+
+      // 重置儀表板顯示
+      document.getElementById("stat-moves").textContent = "0";
+      document.getElementById("stat-matches").textContent = "0 / 8";
+      document.getElementById("peek-left").textContent = String(peekRemaining);
+      document.getElementById("timer-label").textContent = isCountdownMode ? "剩餘時間" : "經過時間";
+
+      const timeEl = document.getElementById("stat-time");
+      timeEl.classList.remove("text-rose-400", "animate-pulse");
+      timeEl.textContent = isCountdownMode ? formatTime(COUNTDOWN_LIMIT) : "00:00";
+
+      loadBestMoves();
+
+      // 隱藏結算彈窗
+      const modal = document.getElementById("result-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+
+      // 建立 8 組配對卡片（共 16 張）並洗牌
+      const icons = THEMES[currentTheme].icons;
+      const deck = shuffleArray([...icons, ...icons]);
+
+      const grid = document.getElementById("card-grid");
+      grid.innerHTML = deck
+        .map(
+          (icon, index) => `
+          <div class="card-item w-full h-full" data-index="${index}" data-icon="${icon}">
+            <div class="card-inner">
+              <div class="card-face card-back">
+                <span class="text-indigo-200/45 text-xl sm:text-2xl font-black">✦</span>
+              </div>
+              <div class="card-face card-front">
+                <span class="text-4xl sm:text-5xl select-none">${icon}</span>
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      grid.querySelectorAll(".card-item").forEach((cardEl) => {
+        cardEl.addEventListener("click", () => handleCardClick(cardEl));
+      });
+    }
+
+    // ==========================================================================
+    // 卡片點擊與配對判斷邏輯
+    // ==========================================================================
+    function handleCardClick(cardEl) {
+      if (isBoardLocked) return;
+      if (cardEl.classList.contains("flipped") || cardEl.classList.contains("matched")) return;
+
+      // 第一次翻牌時啟動計時器
+      if (!hasStarted) {
+        hasStarted = true;
+        startTimer();
+      }
+
+      soundFX.playFlip();
+      cardEl.classList.add("flipped");
+      flippedCards.push(cardEl);
+
+      if (flippedCards.length === 2) {
+        moves++;
+        document.getElementById("stat-moves").textContent = String(moves);
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      isBoardLocked = true;
+      const [card1, card2] = flippedCards;
+      const isSame = card1.dataset.icon === card2.dataset.icon;
+
+      if (isSame) {
+        comboCount++;
+        matchedPairs++;
+        document.getElementById("stat-matches").textContent = `${matchedPairs} / 8`;
+        soundFX.playMatch(comboCount);
+
+        setTimeout(() => {
+          card1.classList.add("matched");
+          card2.classList.add("matched");
+          flippedCards = [];
+          isBoardLocked = false;
+
+          if (matchedPairs === 8) {
+            stopTimer();
+            setTimeout(() => handleGameOver(true), 420);
+          }
+        }, 220);
+      } else {
+        comboCount = 0;
+        soundFX.playMismatch();
+        setTimeout(() => {
+          card1.classList.add("wrong");
+          card2.classList.add("wrong");
+        }, 260);
+
+        setTimeout(() => {
+          card1.classList.remove("flipped", "wrong");
+          card2.classList.remove("flipped", "wrong");
+          flippedCards = [];
+          isBoardLocked = false;
+        }, 780);
+      }
+    }
+
+    // ==========================================================================
+    // 過關 / 失敗結算處理
+    // ==========================================================================
+    function handleGameOver(isWin) {
+      isBoardLocked = true;
+      const modal = document.getElementById("result-modal");
+      const recordBadge = document.getElementById("new-record-badge");
+      recordBadge.classList.add("hidden");
+
+      if (isWin) {
+        soundFX.playWin();
+        startFireworksCelebration();
+
+        document.getElementById("result-emoji").textContent = "🏆";
+        document.getElementById("result-title").textContent = "恭喜全數配對成功！";
+        document.getElementById("result-subtitle").textContent =
+          moves <= 12 ? "神級記憶力！幾乎零失誤通關！" : "太棒了，成功解開所有卡片！";
+
+        const prevBest = loadBestMoves();
+        if (prevBest === null || moves < prevBest) {
+          localStorage.setItem(BEST_MOVES_KEY, String(moves));
+          loadBestMoves();
+          recordBadge.classList.remove("hidden");
+        }
+      } else {
+        soundFX.playMismatch();
+        document.getElementById("result-emoji").textContent = "⏰";
+        document.getElementById("result-title").textContent = "挑戰時間到！";
+        document.getElementById("result-subtitle").textContent = `已完成 ${matchedPairs} / 8 組配對，再試一次吧！`;
+      }
+
+      document.getElementById("res-moves").textContent = `${moves} 步`;
+      document.getElementById("res-time").textContent = formatTime(secondsElapsed);
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    // ==========================================================================
+    // 控制按鈕事件綁定
+    // ==========================================================================
+    // 1. 主題切換
+    document.querySelectorAll(".theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentTheme = btn.dataset.theme;
+        document.querySelectorAll(".theme-btn").forEach((b) => {
+          b.className = "theme-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 transition cursor-pointer";
+        });
+        btn.className = "theme-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500 text-white shadow-xs transition cursor-pointer";
+        initGame();
+        showToast(`✨ 已切換為「${THEMES[currentTheme].name}」牌組`);
+      });
+    });
+
+    // 2. 計時模式切換
+    const btnMode = document.getElementById("btn-mode");
+    btnMode.addEventListener("click", () => {
+      isCountdownMode = !isCountdownMode;
+      btnMode.textContent = isCountdownMode ? "⏳ 模式：60秒限時" : "⏱️ 模式：自由計時";
+      initGame();
+      showToast(isCountdownMode ? "🔥 已切換為 60 秒限時挑戰" : "⏱️ 已切換為自由計時模式");
+    });
+
+    // 3. 音效開關
+    const btnSound = document.getElementById("btn-sound");
+    btnSound.addEventListener("click", () => {
+      soundFX.enabled = !soundFX.enabled;
+      btnSound.textContent = soundFX.enabled ? "🔊" : "🔇";
+      if (soundFX.enabled) soundFX.playFlip();
+      showToast(soundFX.enabled ? "🔊 遊戲音效已開啟" : "🔇 遊戲音效已靜音");
+    });
+
+    // 4. 偷看提示功能（翻開所有未配對卡片 1.4 秒）
+    document.getElementById("btn-peek").addEventListener("click", () => {
+      if (isBoardLocked || matchedPairs === 8) return;
+      if (peekRemaining <= 0) {
+        showToast("⚠️ 本局提示次數已用完");
+        return;
+      }
+
+      peekRemaining--;
+      document.getElementById("peek-left").textContent = String(peekRemaining);
+      isBoardLocked = true;
+      soundFX.playFlip();
+
+      const unflipped = Array.from(document.querySelectorAll(".card-item:not(.flipped):not(.matched)"));
+      unflipped.forEach((c) => c.classList.add("flipped"));
+
+      setTimeout(() => {
+        unflipped.forEach((c) => c.classList.remove("flipped"));
+        isBoardLocked = false;
+      }, 1350);
+    });
+
+    // 5. 重新開始按鈕
+    document.getElementById("btn-restart").addEventListener("click", () => {
+      soundFX.playFlip();
+      initGame();
+      showToast("🔄 已重新洗牌！");
+    });
+
+    document.getElementById("btn-play-again").addEventListener("click", () => {
+      initGame();
+    });
+
+    // 啟動遊戲
+    initGame();
+  </script>
+</body>
+</html>
