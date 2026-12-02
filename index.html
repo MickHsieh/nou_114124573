@@ -2235,16 +2235,31 @@
 
     function createTailGradientTexture(headRGBA, midRGBA, tailRGBA = "rgba(186, 230, 253, 0.12)") {
       const canvas = document.createElement("canvas");
-      canvas.width = 32;
+      canvas.width = 64;
       canvas.height = 256;
       const ctx = canvas.getContext("2d");
-      const grad = ctx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, headRGBA);
-      grad.addColorStop(0.28, midRGBA);
-      grad.addColorStop(0.72, tailRGBA);
-      grad.addColorStop(1, "rgba(186, 230, 253, 0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 32, 256);
+
+      // 縱向：從彗核頭部向尾端漸淡
+      const vGrad = ctx.createLinearGradient(0, 0, 0, 256);
+      vGrad.addColorStop(0, headRGBA);
+      vGrad.addColorStop(0.24, midRGBA);
+      vGrad.addColorStop(0.68, tailRGBA);
+      vGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
+      ctx.fillStyle = vGrad;
+      ctx.fillRect(0, 0, 64, 256);
+
+      // 橫向柔邊遮罩：消除絲帶與圓錐兩側硬邊
+      ctx.globalCompositeOperation = "destination-in";
+      const hGrad = ctx.createLinearGradient(0, 0, 64, 0);
+      hGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
+      hGrad.addColorStop(0.22, "rgba(255, 255, 255, 0.85)");
+      hGrad.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+      hGrad.addColorStop(0.78, "rgba(255, 255, 255, 0.85)");
+      hGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = hGrad;
+      ctx.fillRect(0, 0, 64, 256);
+
+      ctx.globalCompositeOperation = "source-over";
       const tex = new THREE.CanvasTexture(canvas);
       tex.needsUpdate = true;
       return tex;
@@ -3242,7 +3257,7 @@
     astronaut.position.set(-10.8, 1.85, -4.2);
     astroCometGroup.add(astronaut);
 
-    // 2. 高擬真雙尾彗星
+    // 2. 高擬真雙尾彗星（修正彗尾材質混合與幾何柔化設定）
     const cometGroup = new THREE.Group();
 
     const nucleusGeo = new THREE.IcosahedronGeometry(0.36, 3);
@@ -3276,6 +3291,7 @@
         map: createRadialGlowTexture(128, "rgba(255, 255, 255, 1)", "rgba(186, 230, 253, 0.85)"),
         color: 0xe0f2fe,
         transparent: true,
+        opacity: 0.9,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
@@ -3287,6 +3303,7 @@
         map: createRadialGlowTexture(128, "rgba(125, 211, 252, 0.72)", "rgba(45, 212, 191, 0.26)"),
         color: 0x67e8f9,
         transparent: true,
+        opacity: 0.75,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
@@ -3294,76 +3311,113 @@
     cometOuterComa.scale.set(4.6, 4.6, 1);
     cometGroup.add(cometInnerComa, cometOuterComa);
 
+    // 離子尾 (Ion Tail)：改採交叉柔光絲帶幾何與前端收窄設計，避免開放式圓錐背面疊加產生銳利硬線
     const ionTailPivot = new THREE.Group();
     const ionTailTex = createTailGradientTexture(
-      "rgba(224, 242, 254, 0.96)",
-      "rgba(56, 189, 248, 0.62)",
-      "rgba(59, 130, 246, 0.14)"
-    );
-    const ionOuterGeo = new THREE.ConeGeometry(0.62, 10.5, 24, 1, true);
-    ionOuterGeo.rotateX(Math.PI / 2);
-    ionOuterGeo.translate(0, 0, 5.25);
-    const ionOuterMesh = new THREE.Mesh(
-      ionOuterGeo,
-      new THREE.MeshBasicMaterial({
-        map: ionTailTex,
-        transparent: true,
-        opacity: 0.88,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      })
+      "rgba(224, 242, 254, 0.95)",
+      "rgba(56, 189, 248, 0.55)",
+      "rgba(59, 130, 246, 0.08)"
     );
 
-    const ionCoreGeo = new THREE.ConeGeometry(0.24, 8.2, 18, 1, true);
-    ionCoreGeo.rotateX(Math.PI / 2);
-    ionCoreGeo.translate(0, 0, 4.1);
-    const ionCoreMesh = new THREE.Mesh(
-      ionCoreGeo,
-      new THREE.MeshBasicMaterial({
-        map: ionTailTex,
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      })
-    );
+    function createSoftConeTailGeometry(baseRadius, tipRadius, length, radialSegs = 28, heightSegs = 18) {
+      const geo = new THREE.CylinderGeometry(baseRadius, tipRadius, length, radialSegs, heightSegs, true);
+      geo.rotateX(Math.PI / 2);
+      geo.translate(0, 0, length / 2);
+
+      // 注入頂點透明度漸層（由頭部向尾端平滑衰減至 0），徹底消除切邊
+      const posAttr = geo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+      for (let i = 0; i < posAttr.count; i++) {
+        const z = posAttr.getZ(i);
+        const t = Math.min(1, Math.max(0, z / length));
+        const headFade = Math.min(1, t * 8); // 與彗核銜接處柔化
+        const tailFade = Math.pow(1 - t, 1.45);
+        const brightness = headFade * tailFade;
+        colors[i * 3] = brightness;
+        colors[i * 3 + 1] = brightness;
+        colors[i * 3 + 2] = brightness;
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      return geo;
+    }
+
+    const ionOuterGeo = createSoftConeTailGeometry(0.16, 0.78, 10.8, 32, 20);
+    const ionOuterMat = new THREE.MeshBasicMaterial({
+      map: ionTailTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    const ionOuterMesh = new THREE.Mesh(ionOuterGeo, ionOuterMat);
+
+    const ionCoreGeo = createSoftConeTailGeometry(0.08, 0.30, 8.5, 24, 16);
+    const ionCoreMat = new THREE.MeshBasicMaterial({
+      map: ionTailTex,
+      color: 0xe0f2fe,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    const ionCoreMesh = new THREE.Mesh(ionCoreGeo, ionCoreMat);
     ionTailPivot.add(ionOuterMesh, ionCoreMesh);
     cometGroup.add(ionTailPivot);
 
+    // 塵埃尾 (Dust Tail)：扇形弧曲絲帶，加入頂點色彩衰減與三軸交叉立體層次
     const dustTailPivot = new THREE.Group();
     const dustTailTex = createTailGradientTexture(
-      "rgba(255, 251, 235, 0.9)",
-      "rgba(253, 230, 138, 0.42)",
-      "rgba(186, 230, 253, 0.08)"
+      "rgba(255, 251, 235, 0.88)",
+      "rgba(253, 230, 138, 0.38)",
+      "rgba(186, 230, 253, 0.05)"
     );
-    const dustSegs = 28;
-    const dustLen = 8.4;
-    const dustGeo = new THREE.PlaneGeometry(1.75, dustLen, 4, dustSegs);
+    const dustSegs = 32;
+    const dustLen = 8.6;
+    const dustGeo = new THREE.PlaneGeometry(1.65, dustLen, 8, dustSegs);
     const dPos = dustGeo.attributes.position;
+    const dColors = new Float32Array(dPos.count * 3);
+
     for (let i = 0; i < dPos.count; i++) {
       const px = dPos.getX(i);
       const py = dPos.getY(i);
-      const t = (py + dustLen / 2) / dustLen;
-      const spread = 0.25 + Math.pow(t, 0.82) * 1.25;
-      const curveOffset = Math.pow(t, 2.0) * 1.95;
+      const uNorm = Math.min(1, Math.max(0, Math.abs(px) / (1.65 / 2))); // 0(中心) ~ 1(邊緣)
+      const t = Math.min(1, Math.max(0, (py + dustLen / 2) / dustLen)); // 0(彗核) ~ 1(尾端)
+
+      const spread = 0.16 + Math.pow(t, 0.78) * 1.18;
+      const curveOffset = Math.pow(t, 2.05) * 1.95;
       dPos.setXYZ(i, px * spread + curveOffset, 0, t * dustLen);
+
+      // 邊緣與尾端雙重平滑衰減
+      const edgeFade = Math.pow(Math.max(0, 1 - uNorm), 1.35);
+      const lengthFade = Math.pow(Math.max(0, 1 - t), 1.35) * Math.min(1, t * 10);
+      const lum = edgeFade * lengthFade;
+      dColors[i * 3] = lum;
+      dColors[i * 3 + 1] = lum;
+      dColors[i * 3 + 2] = lum;
     }
+    dPos.needsUpdate = true;
+    dustGeo.setAttribute("color", new THREE.BufferAttribute(dColors, 3));
     dustGeo.computeVertexNormals();
+    dustGeo.computeBoundingSphere();
     const dustMat = new THREE.MeshBasicMaterial({
       map: dustTailTex,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.65,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
     });
     const dustRibbon1 = new THREE.Mesh(dustGeo, dustMat);
     const dustRibbon2 = new THREE.Mesh(dustGeo, dustMat);
-    dustRibbon2.rotation.z = Math.PI / 2.4;
-    dustTailPivot.add(dustRibbon1, dustRibbon2);
+    dustRibbon2.rotation.z = Math.PI / 3;
+    const dustRibbon3 = new THREE.Mesh(dustGeo, dustMat);
+    dustRibbon3.rotation.z = -Math.PI / 3;
+    dustTailPivot.add(dustRibbon1, dustRibbon2, dustRibbon3);
     cometGroup.add(dustTailPivot);
 
     const cometDustCount = 40;
