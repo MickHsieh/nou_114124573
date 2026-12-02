@@ -33,6 +33,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overflow-x: hidden;
       background-color: #090d16;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
       color: var(--text-main);
@@ -53,7 +54,7 @@
     }
 
     /* ==========================================================================
-       頂部毛玻璃控制列 (HUD) - 含手機窄螢幕 RWD 橫向滑動優化
+       頂部毛玻璃控制列 (HUD) - 含手機直屏與高解析度窄螢幕 RWD 優化
        ========================================================================== */
     .top-hud {
       position: fixed;
@@ -66,6 +67,7 @@
       align-items: center;
       gap: 12px;
       pointer-events: none;
+      max-width: calc(100vw - 32px);
     }
 
     .brand-badge {
@@ -81,6 +83,7 @@
       border-radius: 999px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
       flex-shrink: 0;
+      max-width: 100%;
     }
 
     .brand-dot {
@@ -89,6 +92,7 @@
       border-radius: 50%;
       background: linear-gradient(135deg, #38bdf8, #c084fc);
       box-shadow: 0 0 12px #38bdf8;
+      flex-shrink: 0;
     }
 
     .brand-title {
@@ -96,6 +100,8 @@
       font-weight: 700;
       letter-spacing: 0.5px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .brand-subtitle {
@@ -106,7 +112,7 @@
       white-space: nowrap;
     }
 
-    @media (max-width: 1380px) {
+    @media (max-width: 1440px), (orientation: portrait) {
       .brand-subtitle {
         display: none;
       }
@@ -126,7 +132,9 @@
       border-radius: 999px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
       max-width: 100%;
+      min-width: 0;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
 
@@ -171,34 +179,36 @@
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
     }
 
-    @media (max-width: 768px) {
+    /* 直屏（含 1080x2340 高解析度手機模擬）與窄螢幕自適應 */
+    @media (max-width: 1120px), (orientation: portrait) {
       .top-hud {
         flex-direction: column;
         align-items: stretch;
-        top: 10px;
-        left: 10px;
-        right: 10px;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        max-width: calc(100vw - 24px);
         gap: 8px;
       }
 
       .brand-badge {
         align-self: flex-start;
-        padding: 7px 14px;
+        padding: 8px 16px;
       }
 
       .brand-title {
-        font-size: 14px;
+        font-size: 15px;
       }
 
       .controls-scroll-wrapper {
         width: 100%;
         justify-content: flex-start;
-        padding: 5px 8px;
+        padding: 6px 10px;
       }
 
       .hud-btn {
-        padding: 6px 11px;
-        font-size: 12px;
+        padding: 7px 12px;
+        font-size: 13px;
       }
     }
 
@@ -422,6 +432,7 @@
       align-items: center;
       gap: 12px;
       pointer-events: none;
+      max-width: calc(100vw - 32px);
     }
 
     .hint-pill, .counter-pill {
@@ -435,6 +446,7 @@
       font-size: 12.5px;
       color: var(--text-muted);
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      max-width: 100%;
     }
 
     .counter-pill {
@@ -452,16 +464,21 @@
       font-weight: 700;
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 1120px), (orientation: portrait) {
       .bottom-hud {
         flex-direction: column-reverse;
-        bottom: 10px;
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        max-width: calc(100vw - 24px);
         gap: 6px;
       }
       .hint-pill {
-        font-size: 11.5px;
-        padding: 6px 12px;
+        font-size: 12px;
+        padding: 7px 14px;
         text-align: center;
+        line-height: 1.45;
+        border-radius: 16px;
       }
     }
 
@@ -507,12 +524,13 @@
       transform: translateX(0);
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 1120px), (orientation: portrait) {
       .editor-drawer {
-        top: 104px;
-        bottom: 72px;
-        right: 10px;
-        width: calc(100vw - 20px);
+        top: 108px;
+        bottom: 92px;
+        right: 12px;
+        width: calc(100vw - 24px);
+        max-width: 420px;
       }
     }
 
@@ -597,6 +615,7 @@
       flex-direction: column;
       gap: 4px;
       flex: 1;
+      min-width: 0;
     }
 
     .field-label {
@@ -1380,6 +1399,7 @@
     if (btnPanorama) {
       btnPanorama.addEventListener("click", () => {
         closeProjectModal();
+        defaultCamPos = getResponsivePanoramaPos();
         isReturningPanorama = true;
         spaceAudio.playClickSound(620);
       });
@@ -2416,16 +2436,28 @@
 
     /**
      * ==========================================================================
-     * 初始化 Three.js 場景、相機與渲染器
+     * 初始化 Three.js 場景、相機與渲染器（含直屏自適應全景距離計算）
      * ==========================================================================
      */
     const container = document.getElementById("canvas-container");
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x090d16, 0.009);
+    scene.fog = new THREE.FogExp2(0x090d16, 0.007);
 
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 350);
-    const defaultCamPos = new THREE.Vector3(0, 22, 38);
     const defaultTarget = new THREE.Vector3(0, 0, 0);
+
+    // 根據螢幕寬高比動態計算最佳全景相機位置，避免直屏左右裁切外圍行星
+    function getResponsivePanoramaPos() {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      if (aspect < 1) {
+        // 直屏模式：依照水平視角比例自動拉遠距離，完整包覆最外側海王星軌道
+        const zoomOutFactor = Math.min(2.25, Math.max(1.25, 1.05 / aspect));
+        return new THREE.Vector3(0, 22 * zoomOutFactor, 38 * zoomOutFactor);
+      }
+      return new THREE.Vector3(0, 22, 38);
+    }
+
+    let defaultCamPos = getResponsivePanoramaPos();
     camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -2439,7 +2471,7 @@
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxDistance = 68;
+    controls.maxDistance = 105;
     controls.minDistance = 7;
     controls.maxPolarAngle = Math.PI * 0.48;
 
@@ -3258,7 +3290,7 @@
     astronaut.position.set(-10.8, 1.85, -4.2);
     astroCometGroup.add(astronaut);
 
-    // 2. 高擬真雙尾彗星（修正彗尾材質混合與幾何柔化設定）
+    // 2. 高擬真雙尾彗星
     const cometGroup = new THREE.Group();
 
     const nucleusGeo = new THREE.IcosahedronGeometry(0.36, 3);
@@ -3312,7 +3344,7 @@
     cometOuterComa.scale.set(4.6, 4.6, 1);
     cometGroup.add(cometInnerComa, cometOuterComa);
 
-    // 離子尾 (Ion Tail)：改採交叉柔光絲帶幾何與前端收窄設計，避免開放式圓錐背面疊加產生銳利硬線
+    // 離子尾 (Ion Tail)
     const ionTailPivot = new THREE.Group();
     const ionTailTex = createTailGradientTexture(
       "rgba(224, 242, 254, 0.95)",
@@ -3325,13 +3357,12 @@
       geo.rotateX(Math.PI / 2);
       geo.translate(0, 0, length / 2);
 
-      // 注入頂點透明度漸層（由頭部向尾端平滑衰減至 0），徹底消除切邊
       const posAttr = geo.attributes.position;
       const colors = new Float32Array(posAttr.count * 3);
       for (let i = 0; i < posAttr.count; i++) {
         const z = posAttr.getZ(i);
         const t = Math.min(1, Math.max(0, z / length));
-        const headFade = Math.min(1, t * 8); // 與彗核銜接處柔化
+        const headFade = Math.min(1, t * 8);
         const tailFade = Math.pow(1 - t, 1.45);
         const brightness = headFade * tailFade;
         colors[i * 3] = brightness;
@@ -3369,7 +3400,7 @@
     ionTailPivot.add(ionOuterMesh, ionCoreMesh);
     cometGroup.add(ionTailPivot);
 
-    // 塵埃尾 (Dust Tail)：扇形弧曲絲帶，加入頂點色彩衰減與三軸交叉立體層次
+    // 塵埃尾 (Dust Tail)
     const dustTailPivot = new THREE.Group();
     const dustTailTex = createTailGradientTexture(
       "rgba(255, 251, 235, 0.88)",
@@ -3385,14 +3416,13 @@
     for (let i = 0; i < dPos.count; i++) {
       const px = dPos.getX(i);
       const py = dPos.getY(i);
-      const uNorm = Math.min(1, Math.max(0, Math.abs(px) / (1.65 / 2))); // 0(中心) ~ 1(邊緣)
-      const t = Math.min(1, Math.max(0, (py + dustLen / 2) / dustLen)); // 0(彗核) ~ 1(尾端)
+      const uNorm = Math.min(1, Math.max(0, Math.abs(px) / (1.65 / 2)));
+      const t = Math.min(1, Math.max(0, (py + dustLen / 2) / dustLen));
 
       const spread = 0.16 + Math.pow(t, 0.78) * 1.18;
       const curveOffset = Math.pow(t, 2.05) * 1.95;
       dPos.setXYZ(i, px * spread + curveOffset, 0, t * dustLen);
 
-      // 邊緣與尾端雙重平滑衰減
       const edgeFade = Math.pow(Math.max(0, 1 - uNorm), 1.35);
       const lengthFade = Math.pow(Math.max(0, 1 - t), 1.35) * Math.min(1, t * 10);
       const lum = edgeFade * lengthFade;
@@ -3450,7 +3480,7 @@
 
     astroCometGroup.add(cometGroup);
 
-    // 3. 雙翼太陽能板深空觀測太空站（配置於地球左側軌道旁）
+    // 3. 雙翼太陽能板深空觀測太空站
     function createSolarPanelTexture() {
       const w = 256, h = 128;
       const canvas = document.createElement("canvas");
@@ -3962,6 +3992,14 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+
+      // 當裝置旋轉或切換為手機直屏時，同步更新全景最佳距離
+      const prevDefault = defaultCamPos.clone();
+      defaultCamPos = getResponsivePanoramaPos();
+      if (!isModalOpen && camera.position.distanceTo(prevDefault) < 12) {
+        camera.position.copy(defaultCamPos);
+      }
+
       if (isRenderPaused) {
         renderer.render(scene, camera);
       }
