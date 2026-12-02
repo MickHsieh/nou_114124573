@@ -113,7 +113,7 @@
       </button>
 
       <!-- 啟用 Google 搜尋即時聯網增強開關 -->
-      <button id="btn-search-grounding" type="button" title="開啟後 AI 會自動搜尋最新網路資訊輔助回答" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 transition flex items-center gap-1 cursor-pointer">
+      <button id="btn-search-grounding" type="button" title="開啟後 AI 會優先嘗試搜尋最新網路資訊（若免費搜尋額度已滿會自動降級為一般模式）" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 transition flex items-center gap-1 cursor-pointer">
         <span>🌐</span>
         <span class="hidden md:inline">聯網搜尋：關</span>
       </button>
@@ -315,19 +315,19 @@
 
       <div class="space-y-3 text-xs sm:text-sm">
         <div>
-          <label class="block font-bold text-amber-600 dark:text-amber-300 mb-1">C · Context（背景情境）</label>
+          <label for="cope-context" class="block font-bold text-amber-600 dark:text-amber-300 mb-1">C · Context（背景情境）</label>
           <input id="cope-context" type="text" placeholder="例：我正在開發一個前端網頁作品集，使用純 HTML 與 Tailwind CSS..." class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-amber-400" />
         </div>
         <div>
-          <label class="block font-bold text-amber-600 dark:text-amber-300 mb-1">O · Objective（明確目標）</label>
+          <label for="cope-objective" class="block font-bold text-amber-600 dark:text-amber-300 mb-1">O · Objective（明確目標）</label>
           <input id="cope-objective" type="text" placeholder="例：請幫我設計 3 個吸睛的互動功能點子，並附上實作邏輯..." class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-amber-400" />
         </div>
         <div>
-          <label class="block font-bold text-amber-600 dark:text-amber-300 mb-1">P · Persona（希望 AI 扮演的角色）</label>
+          <label for="cope-persona" class="block font-bold text-amber-600 dark:text-amber-300 mb-1">P · Persona（希望 AI 扮演的角色）</label>
           <input id="cope-persona" type="text" placeholder="例：資深 UI/UX 設計師兼全端工程師" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-amber-400" />
         </div>
         <div>
-          <label class="block font-bold text-amber-600 dark:text-amber-300 mb-1">E · Expectation（輸出格式與限制）</label>
+          <label for="cope-expectation" class="block font-bold text-amber-600 dark:text-amber-300 mb-1">E · Expectation（輸出格式與限制）</label>
           <input id="cope-expectation" type="text" placeholder="例：使用繁體中文條列式說明，每個點子控制在 80 字內並附程式碼範例" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-amber-400" />
         </div>
       </div>
@@ -563,37 +563,24 @@
     }
 
     // ==========================================================================
-    // Gemini API 呼叫引擎（含多模型自動備援切換、逾時控制與即時狀態回報）
+    // Gemini API 呼叫引擎（含雙層自動備援：聯網額度滿載時自動降級為一般模式）
     // ==========================================================================
-    async function callGeminiAPI(conversationMessages, systemInstructionText, enableSearch, onStatusUpdate) {
-      const apiKey = getApiKey();
-      if (!apiKey) {
-        const err = new Error("MISSING_API_KEY");
-        err.userMessage = "尚未設定 Gemini API Key！請點擊右上角「🔑 設定金鑰」填入後再試。";
-        throw err;
-      }
-
-      // 依序嘗試的主力與備援模型清單（遇到 503 伺服器滿載時自動切換）
+    async function requestModelBatch(apiKey, contents, systemInstructionText, withSearchTool, onStatusUpdate) {
+      // 將回應最穩定、支援度最高的主力模型排在第一順位，減少主控台嘗試紀錄
       const modelCandidates = [
-        "gemini-3.8-flash",
-        "gemini-3.8-flash-lite",
-        "gemini-3-flash-preview"
+        "gemini-3-flash-preview",
+        "gemini-3.8-flash"
       ];
 
-      const contents = conversationMessages.map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.text }]
-      }));
-
-      const payload = {
+      const basePayload = {
         contents,
         systemInstruction: {
           parts: [{ text: systemInstructionText }]
         }
       };
 
-      if (enableSearch) {
-        payload.tools = [{ google_search: {} }];
+      if (withSearchTool) {
+        basePayload.tools = [{ google_search: {} }];
       }
 
       let lastError = null;
@@ -603,10 +590,10 @@
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         if (i > 0 && typeof onStatusUpdate === "function") {
-          onStatusUpdate(`🔄 主力模型暫時滿載，自動切換備援模型 (${modelName}) 連線中...`);
+          const modeLabel = withSearchTool ? "聯網模式" : "一般模式";
+          onStatusUpdate(`🔄 正在切換備援模型 (${modelName} · ${modeLabel}) 連線中...`);
         }
 
-        // 設定 20 秒請求逾時保護，避免無限期卡住
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 20000);
 
@@ -614,7 +601,7 @@
           const response = await fetch(apiUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(basePayload),
             signal: controller.signal
           });
           clearTimeout(timeoutId);
@@ -627,16 +614,18 @@
             } catch (_) {}
 
             const err = new Error(`HTTP_${response.status}`);
-            if (response.status === 400 || response.status === 403) {
-              // 金鑰錯誤直接中斷，不需嘗試其他模型
-              err.userMessage = `API 金鑰無效或權限不足 (HTTP ${response.status})：${apiErrDetail || "請確認是否已正確複製 Google AI Studio 的 API Key。"}`;
+            err.status = response.status;
+            if (response.status === 400 && !withSearchTool) {
+              err.userMessage = `請求格式或 API 金鑰異常 (HTTP 400)：${apiErrDetail || "請確認金鑰是否有效。"}`;
               throw err;
-            } else if (response.status === 503 || response.status === 429 || response.status === 404) {
-              // 503 伺服器滿載 / 429 限流 / 404 模型不支援 -> 繼續嘗試下一個備援模型
+            } else if (response.status === 403) {
+              err.userMessage = `API 金鑰無效或權限不足 (HTTP 403)：${apiErrDetail || "請確認是否已正確複製 Google AI Studio 的 API Key。"}`;
+              throw err;
+            } else if (response.status === 503 || response.status === 429 || response.status === 404 || (response.status === 400 && withSearchTool)) {
               err.canFallback = true;
-              err.userMessage = `模型 ${modelName} 暫時滿載或不可用 (HTTP ${response.status})：${apiErrDetail}`;
+              err.userMessage = `模型 ${modelName} 暫時滿載或無聯網額度 (HTTP ${response.status})：${apiErrDetail}`;
               lastError = err;
-              await new Promise((res) => setTimeout(res, 800));
+              await new Promise((res) => setTimeout(res, 450));
               continue;
             } else {
               err.userMessage = `伺服器回應異常 (HTTP ${response.status})：${apiErrDetail || "請稍後再試一次。"}`;
@@ -654,9 +643,15 @@
             throw err;
           }
 
+          // 同時相容新版 groundingChunks 與舊版 groundingAttributions
           let sources = [];
+          const chunks = candidate?.groundingMetadata?.groundingChunks;
           const attributions = candidate?.groundingMetadata?.groundingAttributions;
-          if (Array.isArray(attributions)) {
+          if (Array.isArray(chunks)) {
+            sources = chunks
+              .map((c) => ({ uri: c.web?.uri, title: c.web?.title }))
+              .filter((s) => s.uri && s.title);
+          } else if (Array.isArray(attributions)) {
             sources = attributions
               .map((a) => ({ uri: a.web?.uri, title: a.web?.title }))
               .filter((s) => s.uri && s.title);
@@ -667,7 +662,7 @@
           clearTimeout(timeoutId);
           if (err.name === "AbortError") {
             lastError = new Error("TIMEOUT");
-            lastError.userMessage = `連線逾時（超過 20 秒無回應），Google 伺服器目前可能較忙碌，請稍後再試。`;
+            lastError.userMessage = "連線逾時（超過 20 秒無回應），Google 伺服器目前可能較忙碌，請稍後再試。";
             if (i < modelCandidates.length - 1) continue;
             throw lastError;
           }
@@ -683,6 +678,40 @@
       }
 
       throw lastError || new Error("ALL_MODELS_BUSY");
+    }
+
+    async function callGeminiAPI(conversationMessages, systemInstructionText, enableSearch, onStatusUpdate) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        const err = new Error("MISSING_API_KEY");
+        err.userMessage = "尚未設定 Gemini API Key！請點擊右上角「🔑 設定金鑰」填入後再試。";
+        throw err;
+      }
+
+      const contents = conversationMessages.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.text }]
+      }));
+
+      // 若開啟聯網搜尋，先嘗試帶 google_search 參數；若遇到 429 搜尋額度已滿則自動降級為一般模式
+      if (enableSearch) {
+        try {
+          const searchResult = await requestModelBatch(apiKey, contents, systemInstructionText, true, onStatusUpdate);
+          return { ...searchResult, searchFallbackUsed: false };
+        } catch (searchErr) {
+          if (searchErr.canFallback) {
+            if (typeof onStatusUpdate === "function") {
+              onStatusUpdate("🌐 聯網搜尋免費額度已達上限，自動切換為一般知識模式連線中...");
+            }
+            const normalResult = await requestModelBatch(apiKey, contents, systemInstructionText, false, onStatusUpdate);
+            return { ...normalResult, searchFallbackUsed: true };
+          }
+          throw searchErr;
+        }
+      }
+
+      const normalResult = await requestModelBatch(apiKey, contents, systemInstructionText, false, onStatusUpdate);
+      return { ...normalResult, searchFallbackUsed: false };
     }
 
     // ==========================================================================
@@ -856,6 +885,13 @@
         `;
       } else {
         const { html, rawCodeMap } = renderMarkdownSafe(msg.text);
+        const fallbackBannerHtml = msg.searchFallbackUsed
+          ? `<div class="mb-2.5 px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-[11px] text-sky-600 dark:text-sky-300 flex items-center gap-1.5">
+              <span>💡</span>
+              <span>免費版聯網搜尋額度已達上限，已自動降級為一般知識模式為您回答。</span>
+            </div>`
+          : "";
+
         const sourcesHtml =
           msg.sources && msg.sources.length > 0
             ? `<div class="mt-3 pt-2.5 border-t border-slate-200 dark:border-white/10 flex flex-wrap gap-1.5">
@@ -875,6 +911,7 @@
             ${personaMeta.icon}
           </div>
           <div class="flex-1 min-w-0 max-w-[88%] sm:max-w-[82%] bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 rounded-2xl rounded-tl-xs px-4 py-3.5 shadow-sm">
+            ${fallbackBannerHtml}
             <div class="ai-content text-sm text-slate-800 dark:text-slate-200 leading-relaxed ${isStreaming ? "typing-cursor" : ""}">${html}</div>
             ${sourcesHtml}
             <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-end gap-2">
@@ -956,7 +993,7 @@
       scrollToBottom();
 
       try {
-        const { text: aiReply, sources } = await callGeminiAPI(
+        const { text: aiReply, sources, searchFallbackUsed } = await callGeminiAPI(
           session.messages,
           pMeta.systemPrompt,
           useGoogleSearch,
@@ -982,7 +1019,7 @@
         });
 
         // 4. 儲存完整訊息並重新渲染
-        session.messages.push({ role: "assistant", text: aiReply, sources });
+        session.messages.push({ role: "assistant", text: aiReply, sources, searchFallbackUsed });
         session.updatedAt = Date.now();
         saveSessions();
         renderChatArea();
