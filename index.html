@@ -265,9 +265,7 @@
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: rgba(5, 8, 17, 0.45);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(5, 8, 22, 0.85);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -285,9 +283,7 @@
     .project-card {
       width: 100%;
       max-width: 420px;
-      background: rgba(18, 25, 46, 0.88);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(15, 23, 42, 0.95);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 24px;
       padding: 28px 24px;
@@ -1244,6 +1240,7 @@
     let draggingPlanetIdx = -1;
     let activeProjectIndex = -1;
     let isModalOpen = false;
+    let isRenderPaused = false;
     let isReturningPanorama = false;
     let isAutoCruise = true;
     let focusCamPos = null;
@@ -1275,6 +1272,7 @@
       if (!proj) return;
       activeProjectIndex = idx;
       isModalOpen = true;
+      isRenderPaused = false;
       isReturningPanorama = false;
       hoveredPlanetIdx = -1;
       spaceAudio.playRadioBeep();
@@ -1307,6 +1305,8 @@
     function closeProjectModal() {
       const wasOpen = isModalOpen;
       isModalOpen = false;
+      isRenderPaused = false;
+      clock.getDelta();
       activeProjectIndex = -1;
       focusCamPos = null;
       focusTargetPos = null;
@@ -2430,7 +2430,8 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.domElement.style.transform = "translateZ(0)";
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -3961,12 +3962,18 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (isRenderPaused) {
+        renderer.render(scene, camera);
+      }
     });
 
     const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
+      if (isRenderPaused) {
+        return;
+      }
       const dt = Math.min(0.05, clock.getDelta());
       const elapsed = clock.getElapsedTime();
 
@@ -4163,6 +4170,17 @@
         camera.position.lerp(focusCamPos, 0.06);
         controls.target.lerp(focusTargetPos, 0.08);
         controls.autoRotate = false;
+        if (
+          camera.position.distanceTo(focusCamPos) < 0.08 &&
+          controls.target.distanceTo(focusTargetPos) < 0.05
+        ) {
+          camera.position.copy(focusCamPos);
+          controls.target.copy(focusTargetPos);
+          controls.update();
+          renderer.render(scene, camera);
+          isRenderPaused = true;
+          return;
+        }
       } else if (isReturningPanorama) {
         camera.position.lerp(defaultCamPos, 0.06);
         controls.target.lerp(defaultTarget, 0.08);
