@@ -466,6 +466,52 @@
       font-weight: 700;
     }
 
+    .interaction-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .mini-action-btn {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #e0f2fe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .mini-action-btn:hover {
+      background: rgba(30, 41, 59, 0.96);
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+
+    .mini-action-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(168, 85, 247, 0.38));
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    .mini-action-btn.meteor-btn {
+      border-color: rgba(251, 146, 60, 0.55);
+      color: #fed7aa;
+    }
+
+    .mini-action-btn.meteor-btn:hover {
+      border-color: #fb923c;
+    }
+
     @media (max-width: 1120px), (orientation: portrait) {
       .bottom-hud {
         flex-direction: column-reverse;
@@ -476,11 +522,18 @@
         gap: 6px;
       }
       .hint-pill {
-        font-size: 12px;
-        padding: 7px 14px;
+        font-size: 11.5px;
+        padding: 6px 12px;
         text-align: center;
-        line-height: 1.45;
+        line-height: 1.4;
         border-radius: 16px;
+      }
+      .interaction-actions {
+        justify-content: center;
+      }
+      .mini-action-btn {
+        padding: 5px 10px;
+        font-size: 11.5px;
       }
     }
 
@@ -877,6 +930,10 @@
           <input type="checkbox" id="ed-show-belt-station" checked>
           <span>顯示深空觀測太空站與流星</span>
         </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="ed-show-jupiter-meteors" checked>
+          <span>顯示木星引力盾牌與隕石撞擊</span>
+        </label>
       </div>
 
       <!-- 2. 選擇行星（可直接拖曳移動） -->
@@ -1012,11 +1069,15 @@
 
   <!-- 底部操作提示與飛船互動計數 -->
   <footer class="bottom-hud">
-    <div class="hint-pill" id="bottom-hint-text">🖱️ 拖曳旋轉視角 ｜ 🔍 滾輪縮放 ｜ 🪐 點擊八大行星檢視作品 ｜ 🚀 點擊軌道太空梭發射雷射</div>
-    <div class="counter-pill">
-      <span>⚡ 太空互動：</span>
-      <span class="counter-num" id="laser-count">0</span>
-      <span>次</span>
+    <div class="hint-pill" id="bottom-hint-text">🪐 點擊行星看作品 ｜ 🚀 點太空梭射雷射 ｜ ☄️ 點彗星許願 ｜ 👨‍🚀 點太空人揮手 ｜ 🔭 點太空站掃描</div>
+    <div class="interaction-actions">
+      <button class="mini-action-btn meteor-btn" id="btn-trigger-jupiter-meteor" title="手動召喚 1～2 顆隕石撞向木星">☄️ 木星隕石</button>
+      <button class="mini-action-btn" id="btn-follow-shuttle" title="切換第一人稱太空梭跟隨巡航視角">🛸 跟隨太空梭</button>
+      <div class="counter-pill">
+        <span>⚡ 太空互動：</span>
+        <span class="counter-num" id="laser-count">0</span>
+        <span>次</span>
+      </div>
     </div>
   </footer>
 
@@ -1042,6 +1103,7 @@
       "showShip": true,
       "showAstronautComet": true,
       "showBeltStation": true,
+      "showJupiterMeteors": true,
       "projects": [
         {
           "id": "mercury",
@@ -1256,6 +1318,8 @@
     const btnCruise = document.getElementById("btn-cruise");
     const btnAudio = document.getElementById("btn-audio");
     const btnPanorama = document.getElementById("btn-panorama");
+    const btnFollowShuttle = document.getElementById("btn-follow-shuttle");
+    const btnTriggerJupiterMeteor = document.getElementById("btn-trigger-jupiter-meteor");
 
     let hoveredPlanetIdx = -1;
     let draggingPlanetIdx = -1;
@@ -1264,6 +1328,7 @@
     let isRenderPaused = false;
     let isReturningPanorama = false;
     let isAutoCruise = true;
+    let isFollowingShuttle = false;
     let focusCamPos = null;
     let focusTargetPos = null;
 
@@ -1291,6 +1356,7 @@
     function selectPlanet(idx) {
       const proj = appConfig.projects[idx];
       if (!proj) return;
+      if (isFollowingShuttle) setFollowShuttleMode(false);
       activeProjectIndex = idx;
       isModalOpen = true;
       isRenderPaused = false;
@@ -1398,9 +1464,32 @@
       });
     }
 
+    function setFollowShuttleMode(enabled) {
+      isFollowingShuttle = enabled;
+      if (btnFollowShuttle) {
+        btnFollowShuttle.classList.toggle("active", enabled);
+        btnFollowShuttle.textContent = enabled ? "🛸 跟隨中（點擊解除）" : "🛸 跟隨太空梭";
+      }
+      if (!enabled) {
+        isReturningPanorama = true;
+      }
+    }
+
+    if (btnFollowShuttle) {
+      btnFollowShuttle.addEventListener("click", () => {
+        closeProjectModal();
+        setFollowShuttleMode(!isFollowingShuttle);
+        spaceAudio.playClickSound(640);
+        if (isFollowingShuttle) {
+          showToast("🛸 已切換為太空梭伴飛視角（按空白鍵可發射雷射）");
+        }
+      });
+    }
+
     if (btnPanorama) {
       btnPanorama.addEventListener("click", () => {
         closeProjectModal();
+        setFollowShuttleMode(false);
         defaultCamPos = getResponsivePanoramaPos();
         isReturningPanorama = true;
         spaceAudio.playClickSound(620);
@@ -1521,6 +1610,50 @@
           osc.start(now + i * 0.06);
           osc.stop(now + i * 0.06 + 0.56);
         });
+      },
+      playMeteorImpact(intensity = 1.0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // 低頻厚實大氣衝擊波
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(115 * intensity, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+        gain.gain.setValueAtTime(0.24 * Math.min(1.2, intensity), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.74);
+
+        // 碎裂火光高頻閃鳴
+        const sparkOsc = this.ctx.createOscillator();
+        const sparkGain = this.ctx.createGain();
+        sparkOsc.type = "triangle";
+        sparkOsc.frequency.setValueAtTime(420, now);
+        sparkOsc.frequency.exponentialRampToValueAtTime(95, now + 0.28);
+        sparkGain.gain.setValueAtTime(0.09, now);
+        sparkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        sparkOsc.connect(sparkGain);
+        sparkGain.connect(this.ctx.destination);
+        sparkOsc.start(now);
+        sparkOsc.stop(now + 0.32);
+      },
+      playSonarPing() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1320, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.45);
       }
     };
 
@@ -2614,6 +2747,12 @@
     const solarPointLight = new THREE.PointLight(0xfff7ed, 1.85, 110);
     coreGroup.add(solarPointLight);
 
+    const sunHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(3.2, 16, 16),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    coreGroup.add(sunHitMesh);
+
     const orbitsGroup = new THREE.Group();
     scene.add(orbitsGroup);
     [5.8, 7.8, 10.2, 12.6, 15.5, 18.2, 20.8, 23.4].forEach((r, idx) => {
@@ -3149,8 +3288,21 @@
         return;
       }
 
-      const shipHits = appConfig.showShip ? raycaster.intersectObject(shipHitMesh, false) : [];
-      if (shipHits.length > 0) {
+      const interactiveTargets = [];
+      if (appConfig.showShip) interactiveTargets.push(shipHitMesh);
+      if (appConfig.showAstronautComet) {
+        interactiveTargets.push(astronautHitMesh, cometHitMesh);
+      }
+      if (appConfig.showBeltStation) interactiveTargets.push(stationHitMesh);
+      if (appConfig.showJupiterMeteors) {
+        jupiterMeteors.forEach((m) => {
+          if (m.active && m.hitMesh) interactiveTargets.push(m.hitMesh);
+        });
+      }
+      interactiveTargets.push(sunHitMesh);
+
+      const propHits = raycaster.intersectObjects(interactiveTargets, false);
+      if (propHits.length > 0) {
         hoveredPlanetIdx = -1;
         container.style.cursor = "pointer";
         return;
@@ -3182,11 +3334,59 @@
           return;
         }
 
+        // 1. 點擊飛向木星的隕石：雷射提前攔截引爆！
+        if (appConfig.showJupiterMeteors) {
+          const activeMeteorHits = jupiterMeteors
+            .filter((m) => m.active && m.hitMesh)
+            .map((m) => m.hitMesh);
+          const meteorHits = raycaster.intersectObjects(activeMeteorHits, false);
+          if (meteorHits.length > 0) {
+            const hitMeteor = meteorHits[0].object.userData.meteorObj;
+            if (hitMeteor && hitMeteor.active) {
+              interceptJupiterMeteor(hitMeteor);
+              return;
+            }
+          }
+        }
+
+        // 2. 點擊軌道太空梭：發射雙管離子雷射
         if (appConfig.showShip) {
           const shipHits = raycaster.intersectObject(shipHitMesh, false);
           if (shipHits.length > 0) {
             fireShipLaser();
+            return;
           }
+        }
+
+        // 3. 點擊漂浮太空人：空翻敬禮與星光噴射
+        if (appConfig.showAstronautComet) {
+          const astroHits = raycaster.intersectObject(astronautHitMesh, false);
+          if (astroHits.length > 0) {
+            triggerAstronautFlip();
+            return;
+          }
+
+          // 4. 點擊長尾彗星：彗星許願爆發星塵雨
+          const cometHits = raycaster.intersectObject(cometHitMesh, false);
+          if (cometHits.length > 0) {
+            triggerCometWish();
+            return;
+          }
+        }
+
+        // 5. 點擊深空觀測太空站：發射全星系雷達掃描波
+        if (appConfig.showBeltStation) {
+          const stationHits = raycaster.intersectObject(stationHitMesh, false);
+          if (stationHits.length > 0) {
+            triggerStationRadarScan();
+            return;
+          }
+        }
+
+        // 6. 點擊中央太陽：觸發太陽日冕閃焰脈衝
+        const sunHits = raycaster.intersectObject(sunHitMesh, false);
+        if (sunHits.length > 0) {
+          triggerSolarFlarePulse();
         }
       }
     });
@@ -3194,22 +3394,39 @@
     const lasers = [];
     let laserCounter = 0;
 
-    function fireShipLaser() {
+    function incrementInteractionCount(amount = 1) {
+      laserCounter += amount;
+      const el = document.getElementById("laser-count");
+      if (el) el.textContent = laserCounter;
+    }
+
+    function fireShipLaser(targetWorldPos = null) {
       if (!appConfig.showShip) return;
-      laserCounter++;
-      document.getElementById("laser-count").textContent = laserCounter;
+      incrementInteractionCount(1);
       spaceAudio.playLaserSound();
 
-      const beamGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8);
-      beamGeo.rotateX(Math.PI / 2);
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-      const beam = new THREE.Mesh(beamGeo, beamMat);
-      beam.position.copy(shipGroup.position);
-      beam.quaternion.copy(shipGroup.quaternion);
+      // 雙翼主砲同時發射雙束高能離子雷射
+      [-0.42, 0.42].forEach((wingOffset) => {
+        const beamGeo = new THREE.CylinderGeometry(0.055, 0.055, 2.4, 8);
+        beamGeo.rotateX(Math.PI / 2);
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const beam = new THREE.Mesh(beamGeo, beamMat);
 
-      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(shipGroup.quaternion);
-      scene.add(beam);
-      lasers.push({ mesh: beam, dir, life: 1.2 });
+        const localOffset = new THREE.Vector3(wingOffset, -0.08, 0.7).applyQuaternion(shipGroup.quaternion);
+        beam.position.copy(shipGroup.position).add(localOffset);
+
+        let dir;
+        if (targetWorldPos) {
+          dir = targetWorldPos.clone().sub(beam.position).normalize();
+          beam.lookAt(beam.position.clone().add(dir));
+        } else {
+          beam.quaternion.copy(shipGroup.quaternion);
+          dir = new THREE.Vector3(0, 0, 1).applyQuaternion(shipGroup.quaternion);
+        }
+
+        scene.add(beam);
+        lasers.push({ mesh: beam, dir, life: 1.25 });
+      });
     }
 
     // 漂浮太空人與彗星群組
@@ -3292,8 +3509,20 @@
     astronaut.position.set(-10.8, 1.85, -4.2);
     astroCometGroup.add(astronaut);
 
+    const astronautHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.1, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    astronaut.add(astronautHitMesh);
+
     // 2. 高擬真雙尾彗星
     const cometGroup = new THREE.Group();
+
+    const cometHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.5, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    cometGroup.add(cometHitMesh);
 
     const nucleusGeo = new THREE.IcosahedronGeometry(0.36, 3);
     const nPos = nucleusGeo.attributes.position;
@@ -3571,7 +3800,339 @@
     stationGroup.rotation.set(0.28, -0.55, 0.35);
     stationGroup.position.set(-12.8, 2.35, -5.8);
 
-    // 高擬真深空流星群組
+    const stationHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    stationGroup.add(stationHitMesh);
+
+    // ==========================================================================
+    // 1. 木星引力盾牌：偶爾有 1～2 顆不同大小的隕石飛向並撞擊木星（含大氣燃燒尾焰與衝擊波）
+    // ==========================================================================
+    const jupiterMeteorSystemGroup = new THREE.Group();
+    scene.add(jupiterMeteorSystemGroup);
+
+    const jupiterMeteors = [];
+    const impactEffects = [];
+    const meteorFlameTex = createTailGradientTexture(
+      "rgba(255, 251, 235, 0.98)",
+      "rgba(251, 146, 60, 0.85)",
+      "rgba(239, 68, 68, 0.2)"
+    );
+    const meteorRockMat = new THREE.MeshStandardMaterial({
+      map: rockyMercury.map,
+      bumpMap: rockyMercury.bumpMap,
+      bumpScale: 0.06,
+      color: 0x78716c,
+      emissive: 0xea580c,
+      emissiveIntensity: 0.45,
+      roughness: 0.85
+    });
+
+    function buildIrregularMeteorMesh(radius) {
+      const geo = new THREE.IcosahedronGeometry(radius, 2);
+      const pos = geo.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const distort = 0.78 + 0.34 * hash2D(i * 1.7, radius * 13.1);
+        v.multiplyScalar(distort);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, meteorRockMat);
+    }
+
+    function spawnImpactExplosion(worldPos, scale = 1.0, isIntercepted = false) {
+      // 衝擊波光環
+      const ringGeo = new THREE.RingGeometry(0.18, 0.48, 36);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: isIntercepted ? 0x38bdf8 : 0xfbbf24,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const shockRing = new THREE.Mesh(ringGeo, ringMat);
+      shockRing.position.copy(worldPos);
+      shockRing.lookAt(camera.position);
+      jupiterMeteorSystemGroup.add(shockRing);
+
+      // 爆閃核心光球
+      const flashSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: meteorHeadGlowTex,
+          color: isIntercepted ? 0x7dd3fc : 0xffedd5,
+          transparent: true,
+          opacity: 1.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      flashSprite.position.copy(worldPos);
+      flashSprite.scale.set(2.8 * scale, 2.8 * scale, 1);
+      jupiterMeteorSystemGroup.add(flashSprite);
+
+      // 飛濺火光碎片粒子
+      const debrisCount = 26;
+      const debrisGeo = new THREE.BufferGeometry();
+      const debrisPositions = new Float32Array(debrisCount * 3);
+      const debrisVelocities = [];
+      for (let i = 0; i < debrisCount; i++) {
+        debrisPositions[i * 3] = worldPos.x;
+        debrisPositions[i * 3 + 1] = worldPos.y;
+        debrisPositions[i * 3 + 2] = worldPos.z;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = (2.5 + Math.random() * 5.2) * scale;
+        debrisVelocities.push(
+          new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd,
+            Math.sin(phi) * Math.sin(theta) * spd
+          )
+        );
+      }
+      debrisGeo.setAttribute("position", new THREE.BufferAttribute(debrisPositions, 3));
+      const debrisMat = new THREE.PointsMaterial({
+        size: 0.42 * scale,
+        map: starGlowTex,
+        color: isIntercepted ? 0x38bdf8 : 0xfb923c,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const debrisPoints = new THREE.Points(debrisGeo, debrisMat);
+      jupiterMeteorSystemGroup.add(debrisPoints);
+
+      impactEffects.push({
+        shockRing,
+        ringMat,
+        flashSprite,
+        debrisPoints,
+        debrisGeo,
+        debrisMat,
+        debrisVelocities,
+        age: 0,
+        maxAge: 1.15,
+        scale
+      });
+    }
+
+    function getJupiterGroup() {
+      const jIdx = appConfig.projects.findIndex((p) => (p.buildingType || p.id) === "jupiter");
+      return jIdx !== -1 ? planetGroups[jIdx] : null;
+    }
+
+    function launchJupiterMeteorWave(manualTrigger = false) {
+      if (!appConfig.showJupiterMeteors && !manualTrigger) return;
+      const jGrp = getJupiterGroup();
+      if (!jGrp) return;
+
+      // 每次隨機生成 1 至 2 顆不同大小的隕石
+      const count = Math.random() < 0.48 ? 1 : 2;
+      const sizePresets = [
+        { radius: 0.22, label: "小型", speed: 13.5, scale: 0.85 },
+        { radius: 0.36, label: "中型", speed: 11.2, scale: 1.2 },
+        { radius: 0.50, label: "巨型", speed: 9.4,  scale: 1.55 }
+      ];
+
+      for (let i = 0; i < count; i++) {
+        const preset = sizePresets[Math.floor(Math.random() * sizePresets.length)];
+        const mGroup = new THREE.Group();
+
+        const rockMesh = buildIrregularMeteorMesh(preset.radius);
+        mGroup.add(rockMesh);
+
+        // 大氣摩擦燃燒尾焰
+        const tailLen = 3.2 + preset.radius * 7.5;
+        const tailGeo = new THREE.ConeGeometry(preset.radius * 1.45, tailLen, 16, 1, true);
+        tailGeo.rotateX(-Math.PI / 2);
+        tailGeo.translate(0, 0, -tailLen / 2);
+        const tailMesh = new THREE.Mesh(
+          tailGeo,
+          new THREE.MeshBasicMaterial({
+            map: meteorFlameTex,
+            transparent: true,
+            opacity: 0.88,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          })
+        );
+        mGroup.add(tailMesh);
+
+        // 熾熱火球光暈
+        const glowSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: meteorHeadGlowTex,
+            color: 0xfb923c,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        glowSprite.scale.set(preset.radius * 6.5, preset.radius * 6.5, 1);
+        mGroup.add(glowSprite);
+
+        // 點擊攔截感應球
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.max(0.85, preset.radius * 2.6), 10, 10),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        mGroup.add(hitMesh);
+
+        // 從外太陽系小行星帶方向飛向木星（第二顆稍微錯開角度與延遲）
+        const baseAzim = Math.atan2(jGrp.position.z, jGrp.position.x) + (Math.random() - 0.5) * 1.35 + i * 0.42;
+        const spawnDist = 20 + Math.random() * 8 + i * 3.5;
+        const startPos = new THREE.Vector3(
+          jGrp.position.x + Math.cos(baseAzim) * spawnDist,
+          jGrp.position.y + 4.5 + Math.random() * 5.5 + i * 1.8,
+          jGrp.position.z + Math.sin(baseAzim) * spawnDist
+        );
+        mGroup.position.copy(startPos);
+        jupiterMeteorSystemGroup.add(mGroup);
+
+        const meteorRecord = {
+          active: true,
+          group: mGroup,
+          rockMesh,
+          hitMesh,
+          speed: preset.speed,
+          scale: preset.scale,
+          radius: preset.radius,
+          delay: i * 0.45,
+          spinAxis: new THREE.Vector3(Math.random(), Math.random(), Math.random()).normalize()
+        };
+        hitMesh.userData.meteorObj = meteorRecord;
+        jupiterMeteors.push(meteorRecord);
+      }
+
+      if (manualTrigger) {
+        showToast(`☄️ 偵測到 ${count} 顆隕石正高速墜向木星！（可直接點擊隕石攔截）`);
+      }
+    }
+
+    function interceptJupiterMeteor(meteorObj) {
+      if (!meteorObj || !meteorObj.active) return;
+      const targetPos = meteorObj.group.position.clone();
+      fireShipLaser(targetPos);
+      spawnImpactExplosion(targetPos, meteorObj.scale * 1.15, true);
+      spaceAudio.playMeteorImpact(0.75);
+      incrementInteractionCount(2);
+
+      meteorObj.active = false;
+      jupiterMeteorSystemGroup.remove(meteorObj.group);
+      showToast("🛡️ 軌道太空梭成功雷射攔截隕石！(+2 互動)");
+    }
+
+    if (btnTriggerJupiterMeteor) {
+      btnTriggerJupiterMeteor.addEventListener("click", () => {
+        if (!appConfig.showJupiterMeteors) {
+          appConfig.showJupiterMeteors = true;
+          const cb = document.getElementById("ed-show-jupiter-meteors");
+          if (cb) cb.checked = true;
+          applySceneVisibility();
+          saveAppConfig();
+        }
+        spaceAudio.playClickSound(460);
+        launchJupiterMeteorWave(true);
+      });
+    }
+
+    // ==========================================================================
+    // 2. 多元太空互動特效系統（太空人空翻、彗星許願星塵、太空站雷達波、太陽日冕脈衝）
+    // ==========================================================================
+    let astronautFlipTimer = 0;
+    const wishSparkles = [];
+    const radarWaves = [];
+    let solarPulseTimer = 0;
+
+    function triggerAstronautFlip() {
+      astronautFlipTimer = 1.4;
+      incrementInteractionCount(1);
+      spaceAudio.playRadioBeep();
+      showToast("👨‍🚀 太空人收到訊號，正在向你敬禮空翻！");
+    }
+
+    function triggerCometWish() {
+      incrementInteractionCount(3);
+      spaceAudio.playCometChime();
+      const origin = cometGroup.position.clone();
+      const count = 34;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      const vels = [];
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = origin.x;
+        pos[i * 3 + 1] = origin.y;
+        pos[i * 3 + 2] = origin.z;
+        const a = Math.random() * Math.PI * 2;
+        const b = Math.acos(2 * Math.random() - 1);
+        const spd = 2.0 + Math.random() * 4.5;
+        vels.push(new THREE.Vector3(Math.sin(b) * Math.cos(a) * spd, Math.cos(b) * spd, Math.sin(b) * Math.sin(a) * spd));
+      }
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.55,
+        map: starGlowTex,
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      wishSparkles.push({ pts, geo, mat, vels, age: 0, maxAge: 1.5 });
+      showToast("🌠 捕捉到長尾彗星！許願星塵已灑滿星系 (+3 互動)");
+    }
+
+    function triggerStationRadarScan() {
+      incrementInteractionCount(2);
+      spaceAudio.playSonarPing();
+      const ringGeo = new THREE.RingGeometry(0.4, 0.75, 64);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const waveMesh = new THREE.Mesh(ringGeo, ringMat);
+      waveMesh.position.copy(stationGroup.position);
+      waveMesh.rotation.x = Math.PI / 2;
+      scene.add(waveMesh);
+      radarWaves.push({ mesh: waveMesh, mat: ringMat, age: 0, maxAge: 2.2 });
+      showToast("📡 深空觀測太空站啟動全星系雷達掃描！(+2 互動)");
+    }
+
+    function triggerSolarFlarePulse() {
+      solarPulseTimer = 1.2;
+      incrementInteractionCount(1);
+      spaceAudio.playCometChime();
+      showToast("☀️ 太陽日冕釋放高能閃焰能量波！");
+    }
+
+    // 鍵盤快捷鍵：空白鍵發射太空梭雷射、M 鍵召喚木星隕石、F 鍵切換跟隨太空梭
+    window.addEventListener("keydown", (e) => {
+      if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+      if (isModalOpen) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        fireShipLaser();
+      } else if (e.key === "m" || e.key === "M") {
+        launchJupiterMeteorWave(true);
+      } else if (e.key === "f" || e.key === "F") {
+        setFollowShuttleMode(!isFollowingShuttle);
+      }
+    });
+
+    // 深空流星群組
     const shootingStars = [];
     const meteorStreakTex = createTailGradientTexture(
       "rgba(255, 255, 255, 1)",
@@ -3706,6 +4267,7 @@
       shootingStars.forEach((s) => {
         s.group.visible = beltStationVisible;
       });
+      jupiterMeteorSystemGroup.visible = appConfig.showJupiterMeteors !== false;
     }
 
     function selectPlanetForEdit(idx) {
@@ -3725,6 +4287,7 @@
       document.getElementById("ed-show-ship").checked = appConfig.showShip !== false;
       document.getElementById("ed-show-astronaut-comet").checked = appConfig.showAstronautComet !== false;
       document.getElementById("ed-show-belt-station").checked = appConfig.showBeltStation !== false;
+      document.getElementById("ed-show-jupiter-meteors").checked = appConfig.showJupiterMeteors !== false;
     }
 
     function populatePlanetForm() {
@@ -3775,13 +4338,14 @@
       applySiteTitles();
       saveAppConfig();
     });
-    ["ed-show-orbits", "ed-show-ship", "ed-show-astronaut-comet", "ed-show-belt-station"].forEach((id) => {
+    ["ed-show-orbits", "ed-show-ship", "ed-show-astronaut-comet", "ed-show-belt-station", "ed-show-jupiter-meteors"].forEach((id) => {
       document.getElementById(id).addEventListener("change", (e) => {
         const keyMap = {
           "ed-show-orbits": "showOrbits",
           "ed-show-ship": "showShip",
           "ed-show-astronaut-comet": "showAstronautComet",
-          "ed-show-belt-station": "showBeltStation"
+          "ed-show-belt-station": "showBeltStation",
+          "ed-show-jupiter-meteors": "showJupiterMeteors"
         };
         appConfig[keyMap[id]] = e.target.checked;
         applySceneVisibility();
@@ -4008,6 +4572,7 @@
     });
 
     const clock = new THREE.Clock();
+    let nextJupiterMeteorTimer = 4.5; // 啟動後 4.5 秒迎來第一波木星隕石
 
     function animate() {
       requestAnimationFrame(animate);
@@ -4017,11 +4582,19 @@
       const dt = Math.min(0.05, clock.getDelta());
       const elapsed = clock.getElapsedTime();
 
-      // 太陽自轉與日冕脈動
+      // 太陽自轉、日冕脈動與點擊日冕閃焰爆發
       coreMesh.rotation.y += dt * 0.16;
       sunPlasmaLayer.rotation.y -= dt * 0.24;
       sunPlasmaLayer.rotation.z += dt * 0.08;
-      const haloScale = 13.5 + Math.sin(elapsed * 2.2) * 0.5;
+      let flareBoost = 0;
+      if (solarPulseTimer > 0) {
+        solarPulseTimer = Math.max(0, solarPulseTimer - dt);
+        flareBoost = Math.sin((solarPulseTimer / 1.2) * Math.PI) * 5.2;
+        solarPointLight.intensity = 1.85 + flareBoost * 0.45;
+      } else {
+        solarPointLight.intensity = 1.85;
+      }
+      const haloScale = 13.5 + Math.sin(elapsed * 2.2) * 0.5 + flareBoost;
       sunHalo.scale.set(haloScale, haloScale, 1);
 
       // 星球自轉、雲層、月球公轉
@@ -4113,9 +4686,18 @@
         } else {
           astronaut.position.y = 2.2 + Math.sin(elapsed * 1.6) * 0.25;
         }
-        astronaut.rotation.z = 0.22 + Math.sin(elapsed * 1.3) * 0.1;
-        astronaut.rotation.y = 0.45 + Math.sin(elapsed * 0.9) * 0.18;
-        rightArmGroup.rotation.z = Math.sin(elapsed * 4.2) * 0.28;
+        if (astronautFlipTimer > 0) {
+          astronautFlipTimer = Math.max(0, astronautFlipTimer - dt);
+          const flipProgress = 1 - astronautFlipTimer / 1.4;
+          astronaut.rotation.x = flipProgress * Math.PI * 2;
+          astronaut.rotation.z = 0.22 + Math.sin(flipProgress * Math.PI) * 0.5;
+          rightArmGroup.rotation.z = Math.sin(elapsed * 18) * 0.65;
+        } else {
+          astronaut.rotation.x = 0;
+          astronaut.rotation.z = 0.22 + Math.sin(elapsed * 1.3) * 0.1;
+          astronaut.rotation.y = 0.45 + Math.sin(elapsed * 0.9) * 0.18;
+          rightArmGroup.rotation.z = Math.sin(elapsed * 4.2) * 0.28;
+        }
 
         const cometAngle = elapsed * 0.30 + 1.25;
         const cometRx = 18.8;
@@ -4157,6 +4739,125 @@
           dArr[i * 3 + 2] = distZ;
         }
         cometDustGeo.attributes.position.needsUpdate = true;
+      }
+
+      // 木星引力盾牌：定期生成 1～2 顆隕石撞向木星並產生大氣火光衝擊波
+      if (appConfig.showJupiterMeteors) {
+        nextJupiterMeteorTimer -= dt;
+        if (nextJupiterMeteorTimer <= 0) {
+          launchJupiterMeteorWave(false);
+          nextJupiterMeteorTimer = 9 + Math.random() * 8; // 每 9～17 秒隨機出現 1～2 顆
+        }
+
+        const jGrp = getJupiterGroup();
+        for (let i = jupiterMeteors.length - 1; i >= 0; i--) {
+          const m = jupiterMeteors[i];
+          if (!m.active) {
+            jupiterMeteors.splice(i, 1);
+            continue;
+          }
+          if (m.delay > 0) {
+            m.delay -= dt;
+            continue;
+          }
+          if (!jGrp) {
+            jupiterMeteorSystemGroup.remove(m.group);
+            jupiterMeteors.splice(i, 1);
+            continue;
+          }
+
+          const targetCenter = jGrp.position.clone();
+          const toJupiter = targetCenter.clone().sub(m.group.position);
+          const dist = toJupiter.length();
+          const jupiterScale = jGrp.scale.x || 1.15;
+          const impactRadius = 1.68 * jupiterScale;
+
+          if (dist <= impactRadius) {
+            // 隕石撞入木星濃厚雲層，產生火光閃爆與衝擊波
+            const hitPoint = targetCenter.clone().sub(toJupiter.normalize().multiplyScalar(impactRadius * 0.96));
+            spawnImpactExplosion(hitPoint, m.scale, false);
+            spaceAudio.playMeteorImpact(m.scale);
+            jupiterMeteorSystemGroup.remove(m.group);
+            jupiterMeteors.splice(i, 1);
+          } else {
+            const dir = toJupiter.normalize();
+            m.group.position.addScaledVector(dir, dt * m.speed);
+            m.group.lookAt(targetCenter);
+            m.rockMesh.rotateOnAxis(m.spinAxis, dt * 4.5);
+          }
+        }
+
+        for (let i = impactEffects.length - 1; i >= 0; i--) {
+          const fx = impactEffects[i];
+          fx.age += dt;
+          const p = fx.age / fx.maxAge;
+          if (p >= 1) {
+            jupiterMeteorSystemGroup.remove(fx.shockRing);
+            jupiterMeteorSystemGroup.remove(fx.flashSprite);
+            jupiterMeteorSystemGroup.remove(fx.debrisPoints);
+            fx.shockRing.geometry.dispose();
+            fx.ringMat.dispose();
+            fx.debrisGeo.dispose();
+            fx.debrisMat.dispose();
+            impactEffects.splice(i, 1);
+          } else {
+            const ringScale = 1 + p * 5.2 * fx.scale;
+            fx.shockRing.scale.set(ringScale, ringScale, 1);
+            fx.shockRing.lookAt(camera.position);
+            fx.ringMat.opacity = (1 - p) * 0.9;
+
+            const flashScale = (1 - p) * 3.4 * fx.scale;
+            fx.flashSprite.scale.set(flashScale, flashScale, 1);
+            fx.flashSprite.material.opacity = 1 - p;
+
+            const dArr = fx.debrisGeo.attributes.position.array;
+            for (let k = 0; k < fx.debrisVelocities.length; k++) {
+              dArr[k * 3] += fx.debrisVelocities[k].x * dt;
+              dArr[k * 3 + 1] += fx.debrisVelocities[k].y * dt;
+              dArr[k * 3 + 2] += fx.debrisVelocities[k].z * dt;
+            }
+            fx.debrisGeo.attributes.position.needsUpdate = true;
+            fx.debrisMat.opacity = 1 - p;
+          }
+        }
+      }
+
+      // 更新彗星許願星塵雨與太空站雷達掃描波
+      for (let i = wishSparkles.length - 1; i >= 0; i--) {
+        const w = wishSparkles[i];
+        w.age += dt;
+        const p = w.age / w.maxAge;
+        if (p >= 1) {
+          scene.remove(w.pts);
+          w.geo.dispose();
+          w.mat.dispose();
+          wishSparkles.splice(i, 1);
+        } else {
+          const arr = w.geo.attributes.position.array;
+          for (let k = 0; k < w.vels.length; k++) {
+            arr[k * 3] += w.vels[k].x * dt;
+            arr[k * 3 + 1] += w.vels[k].y * dt;
+            arr[k * 3 + 2] += w.vels[k].z * dt;
+          }
+          w.geo.attributes.position.needsUpdate = true;
+          w.mat.opacity = 1 - p;
+        }
+      }
+
+      for (let i = radarWaves.length - 1; i >= 0; i--) {
+        const rw = radarWaves[i];
+        rw.age += dt;
+        const p = rw.age / rw.maxAge;
+        if (p >= 1) {
+          scene.remove(rw.mesh);
+          rw.mesh.geometry.dispose();
+          rw.mat.dispose();
+          radarWaves.splice(i, 1);
+        } else {
+          const s = 1 + p * 38;
+          rw.mesh.scale.set(s, s, 1);
+          rw.mat.opacity = (1 - p) * 0.85;
+        }
       }
 
       // 雙翼太陽能板觀測太空站：穩定懸浮於地球左側軌道旁
@@ -4205,7 +4906,7 @@
         });
       }
 
-      // 攝影機平滑對焦、平滑返回全景或自動巡航
+      // 攝影機平滑對焦、太空梭伴飛視角、平滑返回全景或自動巡航
       if (isModalOpen && focusCamPos && focusTargetPos) {
         camera.position.lerp(focusCamPos, 0.06);
         controls.target.lerp(focusTargetPos, 0.08);
@@ -4221,6 +4922,12 @@
           isRenderPaused = true;
           return;
         }
+      } else if (isFollowingShuttle && appConfig.showShip) {
+        const backward = new THREE.Vector3(0, 1.85, -5.2).applyQuaternion(shipGroup.quaternion);
+        const lookAhead = new THREE.Vector3(0, 0.3, 4.5).applyQuaternion(shipGroup.quaternion);
+        camera.position.lerp(shipGroup.position.clone().add(backward), 0.12);
+        controls.target.lerp(shipGroup.position.clone().add(lookAhead), 0.16);
+        controls.autoRotate = false;
       } else if (isReturningPanorama) {
         camera.position.lerp(defaultCamPos, 0.06);
         controls.target.lerp(defaultTarget, 0.08);
