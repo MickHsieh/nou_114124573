@@ -512,71 +512,44 @@
       border-color: #fb923c;
     }
 
-    @media (max-width: 1120px), (orientation: portrait) {
-      .bottom-hud {
-        flex-direction: column-reverse;
-        bottom: 12px;
-        left: 12px;
-        right: 12px;
-        max-width: calc(100vw - 24px);
-        gap: 6px;
-      }
-      .hint-pill {
-        font-size: 11.5px;
-        padding: 6px 12px;
-        text-align: center;
-        line-height: 1.4;
-        border-radius: 16px;
-      }
-      .interaction-actions {
-        justify-content: center;
-      }
-      .mini-action-btn {
-        padding: 5px 10px;
-        font-size: 11.5px;
-      }
+    .mini-action-btn.ufo-btn {
+      border-color: rgba(52, 211, 153, 0.58);
+      color: #a7f3d0;
     }
 
-    #fallback-error {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: #090d16;
-      color: #f8fafc;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
+    .mini-action-btn.ufo-btn:hover {
+      border-color: #34d399;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
     }
 
-    /* ==========================================================================
-       右側「星系編輯器」側邊抽屜面板 (所見即所得編輯)
-       ========================================================================== */
+    /* 右側星系編輯器抽屜面板 */
     .editor-drawer {
       position: fixed;
       top: 76px;
+      bottom: 68px;
       right: 16px;
-      bottom: 64px;
-      width: 340px;
+      width: 360px;
       max-width: calc(100vw - 32px);
-      z-index: 35;
-      background: rgba(13, 19, 36, 0.92);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
       border-radius: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       transform: translateX(calc(100% + 24px));
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
     }
 
     .editor-drawer.open {
       transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
     }
 
     @media (max-width: 1120px), (orientation: portrait) {
@@ -934,6 +907,10 @@
           <input type="checkbox" id="ed-show-jupiter-meteors" checked>
           <span>顯示木星引力盾牌與隕石撞擊</span>
         </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="ed-show-ufo" checked>
+          <span>顯示神秘外星飛碟（UFO）綁架事件</span>
+        </label>
       </div>
 
       <!-- 2. 選擇行星（可直接拖曳移動） -->
@@ -1069,8 +1046,9 @@
 
   <!-- 底部操作提示與飛船互動計數 -->
   <footer class="bottom-hud">
-    <div class="hint-pill" id="bottom-hint-text">🪐 點擊行星看作品 ｜ 🚀 點太空梭射雷射 ｜ ☄️ 點彗星許願 ｜ 👨‍🚀 點太空人揮手 ｜ 🔭 點太空站掃描</div>
+    <div class="hint-pill" id="bottom-hint-text">🪐 點行星看作品 ｜ 🚀 點太空梭射雷射 ｜ 🛸 點 UFO 救回乳牛 ｜ ☄️ 點彗星許願 ｜ 👨‍🚀 點太空人空翻</div>
     <div class="interaction-actions">
+      <button class="mini-action-btn ufo-btn" id="btn-trigger-ufo" title="召喚神秘外星飛碟降臨星系（快捷鍵 U）">🛸 外星事件</button>
       <button class="mini-action-btn meteor-btn" id="btn-trigger-jupiter-meteor" title="手動召喚 1～2 顆隕石撞向木星">☄️ 木星隕石</button>
       <button class="mini-action-btn" id="btn-follow-shuttle" title="切換第一人稱太空梭跟隨巡航視角">🛸 跟隨太空梭</button>
       <div class="counter-pill">
@@ -1104,6 +1082,7 @@
       "showAstronautComet": true,
       "showBeltStation": true,
       "showJupiterMeteors": true,
+      "showUfo": true,
       "projects": [
         {
           "id": "mercury",
@@ -1320,6 +1299,7 @@
     const btnPanorama = document.getElementById("btn-panorama");
     const btnFollowShuttle = document.getElementById("btn-follow-shuttle");
     const btnTriggerJupiterMeteor = document.getElementById("btn-trigger-jupiter-meteor");
+    const btnTriggerUfo = document.getElementById("btn-trigger-ufo");
 
     let hoveredPlanetIdx = -1;
     let draggingPlanetIdx = -1;
@@ -1654,6 +1634,52 @@
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.45);
+      },
+      playUfoTheremin() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.35);
+        osc.frequency.exponentialRampToValueAtTime(610, now + 0.75);
+
+        // 經典科幻特雷門琴顫音調變
+        lfo.type = "sine";
+        lfo.frequency.value = 11;
+        lfoGain.gain.value = 38;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.88);
+        lfo.stop(now + 0.88);
+      },
+      playUfoWarp() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.32);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
       }
     };
 
@@ -3299,6 +3325,9 @@
           if (m.active && m.hitMesh) interactiveTargets.push(m.hitMesh);
         });
       }
+      if (appConfig.showUfo && ufoEvent.active) {
+        interactiveTargets.push(ufoHitMesh);
+      }
       interactiveTargets.push(sunHitMesh);
 
       const propHits = raycaster.intersectObjects(interactiveTargets, false);
@@ -3332,6 +3361,15 @@
             selectPlanet(idx);
           }
           return;
+        }
+
+        // 0. 點擊神秘外星飛碟（UFO）：太空梭雷射救援被綁架的太空乳牛！
+        if (appConfig.showUfo && ufoEvent.active) {
+          const ufoHits = raycaster.intersectObject(ufoHitMesh, false);
+          if (ufoHits.length > 0) {
+            triggerUfoIntercept();
+            return;
+          }
         }
 
         // 1. 點擊飛向木星的隕石：雷射提前攔截引爆！
@@ -3807,26 +3845,104 @@
     stationGroup.add(stationHitMesh);
 
     // ==========================================================================
-    // 1. 木星引力盾牌：偶爾有 1～2 顆不同大小的隕石飛向並撞擊木星（含大氣燃燒尾焰與衝擊波）
+    // 1. 木星引力盾牌：高擬真電漿火尾、火星剥落粒子與木星大氣撞擊火球
     // ==========================================================================
     const jupiterMeteorSystemGroup = new THREE.Group();
     scene.add(jupiterMeteorSystemGroup);
 
     const jupiterMeteors = [];
     const impactEffects = [];
-    const meteorFlameTex = createTailGradientTexture(
-      "rgba(255, 251, 235, 0.98)",
-      "rgba(251, 146, 60, 0.85)",
-      "rgba(239, 68, 68, 0.2)"
-    );
+    const meteorSparks = [];
+
+    // 專為流星尾焰設計的漸層貼圖：最前端(v=0)最亮，往尾端(v=1)柔順消散且兩側羽化
+    function createRealisticMeteorFlameTexture() {
+      const w = 128, h = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      // 縱向燃燒色溫漸層：白熾核心 -> 金黃 -> 熾橘 -> 暗紅煙霧消散
+      const vGrad = ctx.createLinearGradient(0, 0, 0, h);
+      vGrad.addColorStop(0.00, "rgba(255, 255, 255, 1.0)");
+      vGrad.addColorStop(0.12, "rgba(254, 249, 195, 0.95)");
+      vGrad.addColorStop(0.32, "rgba(251, 146, 60, 0.78)");
+      vGrad.addColorStop(0.65, "rgba(234, 88, 12, 0.35)");
+      vGrad.addColorStop(0.88, "rgba(154, 52, 18, 0.10)");
+      vGrad.addColorStop(1.00, "rgba(124, 45, 18, 0.0)");
+      ctx.fillStyle = vGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 加入細微氣流湍流條紋，讓火焰有高速流動的撕裂感
+      for (let i = 0; i < 28; i++) {
+        const sx = (0.25 + hash2D(i, 3.1) * 0.5) * w;
+        const sw = 1.5 + hash2D(i, 7.4) * 3.5;
+        const sh = (0.35 + hash2D(i, 9.2) * 0.6) * h;
+        const sGrad = ctx.createLinearGradient(0, 0, 0, sh);
+        sGrad.addColorStop(0, "rgba(255, 255, 255, 0.45)");
+        sGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
+        ctx.fillStyle = sGrad;
+        ctx.fillRect(sx - sw / 2, 0, sw, sh);
+      }
+
+      // 橫向高斯羽化遮罩，消除十字交叉面片的邊界感
+      ctx.globalCompositeOperation = "destination-in";
+      const hGrad = ctx.createLinearGradient(0, 0, w, 0);
+      hGrad.addColorStop(0.00, "rgba(255, 255, 255, 0.0)");
+      hGrad.addColorStop(0.22, "rgba(255, 255, 255, 0.45)");
+      hGrad.addColorStop(0.50, "rgba(255, 255, 255, 1.0)");
+      hGrad.addColorStop(0.78, "rgba(255, 255, 255, 0.45)");
+      hGrad.addColorStop(1.00, "rgba(255, 255, 255, 0.0)");
+      ctx.fillStyle = hGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.globalCompositeOperation = "source-over";
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const meteorFlameTex = createRealisticMeteorFlameTexture();
+
+    // 建立真實流線淚滴型電漿尾焰幾何體（最粗與最亮處包覆隕石頭部，向後方自然收束並微幅波動）
+    function createTeardropFlameGeometry(headRadius, tailLength, radialSegs = 24, lengthSegs = 22) {
+      const geo = new THREE.CylinderGeometry(headRadius, headRadius * 0.06, tailLength, radialSegs, lengthSegs, true);
+      // CylinderGeometry 預設頂端在 +Y、底端在 -Y；旋轉後頂端(粗端)在 Z=0，底端(細尾端)在 Z=-tailLength
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, 0, -tailLength / 2);
+
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getZ(i); // 0 (頭部) -> -tailLength (尾端)
+        const t = Math.min(1, Math.max(0, -z / tailLength));
+        // 頭部略微膨脹包住激波層，中後段呈流線指數收斂
+        const profile = t < 0.12
+          ? 0.85 + (t / 0.12) * 0.25
+          : 1.1 * Math.pow(1 - (t - 0.12) / 0.88, 1.35);
+        const origR = Math.hypot(pos.getX(i), pos.getY(i));
+        if (origR > 0.0001) {
+          const targetR = headRadius * profile;
+          const scaleRatio = targetR / origR;
+          pos.setX(i, pos.getX(i) * scaleRatio);
+          pos.setY(i, pos.getY(i) * scaleRatio);
+        }
+        // 確保 UV.y 從頭部 1 漸變到尾端 0（對應 Canvas 頂部到尾部）
+        uv.setY(i, 1 - t);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      return geo;
+    }
+
     const meteorRockMat = new THREE.MeshStandardMaterial({
       map: rockyMercury.map,
       bumpMap: rockyMercury.bumpMap,
-      bumpScale: 0.06,
-      color: 0x78716c,
-      emissive: 0xea580c,
-      emissiveIntensity: 0.45,
-      roughness: 0.85
+      bumpScale: 0.075,
+      color: 0x57534e,
+      emissive: 0xf97316,
+      emissiveIntensity: 0.72,
+      roughness: 0.82
     });
 
     function buildIrregularMeteorMesh(radius) {
@@ -3835,7 +3951,7 @@
       const v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i);
-        const distort = 0.78 + 0.34 * hash2D(i * 1.7, radius * 13.1);
+        const distort = 0.76 + 0.36 * hash2D(i * 1.7, radius * 13.1);
         v.multiplyScalar(distort);
         pos.setXYZ(i, v.x, v.y, v.z);
       }
@@ -3843,39 +3959,114 @@
       return new THREE.Mesh(geo, meteorRockMat);
     }
 
-    function spawnImpactExplosion(worldPos, scale = 1.0, isIntercepted = false) {
-      // 衝擊波光環
-      const ringGeo = new THREE.RingGeometry(0.18, 0.48, 36);
+    // 飛行途中從高溫表面剝落的熾熱火星粒子
+    function emitMeteorTrailSpark(worldPos, velocityDir, radius, intensity = 1.0) {
+      const sparkSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: meteorHeadGlowTex,
+          color: Math.random() > 0.35 ? 0xfef08a : 0xfb923c,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      const sSize = (0.28 + Math.random() * 0.45) * (radius / 0.3) * intensity;
+      sparkSprite.scale.set(sSize, sSize, 1);
+
+      // 從隕石側面隨機散出，並帶有一點向後的相對速度
+      const spread = new THREE.Vector3(
+        (Math.random() - 0.5) * radius * 1.4,
+        (Math.random() - 0.5) * radius * 1.4,
+        (Math.random() - 0.5) * radius * 1.4
+      );
+      sparkSprite.position.copy(worldPos).add(spread);
+      jupiterMeteorSystemGroup.add(sparkSprite);
+
+      const driftVel = velocityDir
+        .clone()
+        .multiplyScalar(-1.8 - Math.random() * 2.5)
+        .add(new THREE.Vector3((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4));
+
+      meteorSparks.push({
+        sprite: sparkSprite,
+        vel: driftVel,
+        age: 0,
+        maxAge: 0.38 + Math.random() * 0.32,
+        baseSize: sSize
+      });
+    }
+
+    function spawnImpactExplosion(worldPos, jupiterCenter, scale = 1.0, isIntercepted = false) {
+      const surfaceNormal = worldPos.clone().sub(jupiterCenter).normalize();
+
+      // 1. 貼合木星雲層表面的主衝擊波環
+      const ringGeo = new THREE.RingGeometry(0.16, 0.46, 40);
       const ringMat = new THREE.MeshBasicMaterial({
-        color: isIntercepted ? 0x38bdf8 : 0xfbbf24,
+        color: isIntercepted ? 0x38bdf8 : 0xfef08a,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.96,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
       const shockRing = new THREE.Mesh(ringGeo, ringMat);
-      shockRing.position.copy(worldPos);
-      shockRing.lookAt(camera.position);
+      shockRing.position.copy(worldPos).addScaledVector(surfaceNormal, 0.04);
+      shockRing.lookAt(worldPos.clone().add(surfaceNormal));
       jupiterMeteorSystemGroup.add(shockRing);
 
-      // 爆閃核心光球
+      // 2. 次級橘紅大氣熱浪擴散環
+      const outerRingGeo = new THREE.RingGeometry(0.12, 0.32, 36);
+      const outerRingMat = new THREE.MeshBasicMaterial({
+        color: isIntercepted ? 0x818cf8 : 0xf97316,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const outerShockRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+      outerShockRing.position.copy(worldPos).addScaledVector(surfaceNormal, 0.06);
+      outerShockRing.lookAt(worldPos.clone().add(surfaceNormal));
+      jupiterMeteorSystemGroup.add(outerShockRing);
+
+      // 3. 撞擊疤痕餘燼光斑（模擬真實彗星撞木星後雲層留下的高溫暗紅餘燼，隨時間緩慢冷卻）
+      let scarMesh = null;
+      let scarMat = null;
+      if (!isIntercepted) {
+        const scarGeo = new THREE.CircleGeometry(0.45 * scale, 24);
+        scarMat = new THREE.MeshBasicMaterial({
+          map: meteorHeadGlowTex,
+          color: 0xea580c,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        scarMesh = new THREE.Mesh(scarGeo, scarMat);
+        scarMesh.position.copy(worldPos).addScaledVector(surfaceNormal, 0.03);
+        scarMesh.lookAt(worldPos.clone().add(surfaceNormal));
+        jupiterMeteorSystemGroup.add(scarMesh);
+      }
+
+      // 4. 爆閃核心火球光暈
       const flashSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: meteorHeadGlowTex,
-          color: isIntercepted ? 0x7dd3fc : 0xffedd5,
+          color: isIntercepted ? 0x7dd3fc : 0xffffff,
           transparent: true,
           opacity: 1.0,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         })
       );
-      flashSprite.position.copy(worldPos);
-      flashSprite.scale.set(2.8 * scale, 2.8 * scale, 1);
+      flashSprite.position.copy(worldPos).addScaledVector(surfaceNormal, 0.12);
+      flashSprite.scale.set(3.2 * scale, 3.2 * scale, 1);
       jupiterMeteorSystemGroup.add(flashSprite);
 
-      // 飛濺火光碎片粒子
-      const debrisCount = 26;
+      // 5. 沿法線方向噴發的羽狀火光碎片（Plume Ejecta）
+      const debrisCount = 32;
       const debrisGeo = new THREE.BufferGeometry();
       const debrisPositions = new Float32Array(debrisCount * 3);
       const debrisVelocities = [];
@@ -3885,20 +4076,23 @@
         debrisPositions[i * 3 + 2] = worldPos.z;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const spd = (2.5 + Math.random() * 5.2) * scale;
-        debrisVelocities.push(
-          new THREE.Vector3(
-            Math.sin(phi) * Math.cos(theta) * spd,
-            Math.cos(phi) * spd,
-            Math.sin(phi) * Math.sin(theta) * spd
-          )
+        const spd = (2.8 + Math.random() * 5.8) * scale;
+        const randDir = new THREE.Vector3(
+          Math.sin(phi) * Math.cos(theta),
+          Math.cos(phi),
+          Math.sin(phi) * Math.sin(theta)
         );
+        // 偏向上方噴發（類似蘇梅克-列維9號彗星撞擊木星的蘑菇雲羽流）
+        if (!isIntercepted) {
+          randDir.addScaledVector(surfaceNormal, 1.35).normalize();
+        }
+        debrisVelocities.push(randDir.multiplyScalar(spd));
       }
       debrisGeo.setAttribute("position", new THREE.BufferAttribute(debrisPositions, 3));
       const debrisMat = new THREE.PointsMaterial({
-        size: 0.42 * scale,
+        size: 0.46 * scale,
         map: starGlowTex,
-        color: isIntercepted ? 0x38bdf8 : 0xfb923c,
+        color: isIntercepted ? 0x38bdf8 : 0xfde047,
         transparent: true,
         opacity: 1.0,
         blending: THREE.AdditiveBlending,
@@ -3910,14 +4104,19 @@
       impactEffects.push({
         shockRing,
         ringMat,
+        outerShockRing,
+        outerRingMat,
+        scarMesh,
+        scarMat,
         flashSprite,
         debrisPoints,
         debrisGeo,
         debrisMat,
         debrisVelocities,
         age: 0,
-        maxAge: 1.15,
-        scale
+        maxAge: isIntercepted ? 1.15 : 2.1,
+        scale,
+        isIntercepted
       });
     }
 
@@ -3932,65 +4131,94 @@
       if (!jGrp) return;
 
       // 每次隨機生成 1 至 2 顆不同大小的隕石
-      const count = Math.random() < 0.48 ? 1 : 2;
+      const count = Math.random() < 0.45 ? 1 : 2;
       const sizePresets = [
-        { radius: 0.22, label: "小型", speed: 13.5, scale: 0.85 },
-        { radius: 0.36, label: "中型", speed: 11.2, scale: 1.2 },
-        { radius: 0.50, label: "巨型", speed: 9.4,  scale: 1.55 }
+        { radius: 0.21, label: "小型", speed: 12.8, scale: 0.88 },
+        { radius: 0.34, label: "中型", speed: 10.6, scale: 1.22 },
+        { radius: 0.46, label: "巨型", speed: 9.0,  scale: 1.58 }
       ];
 
       for (let i = 0; i < count; i++) {
         const preset = sizePresets[Math.floor(Math.random() * sizePresets.length)];
         const mGroup = new THREE.Group();
 
+        // 1. 不規則炙熱隕石本體
         const rockMesh = buildIrregularMeteorMesh(preset.radius);
         mGroup.add(rockMesh);
 
-        // 大氣摩擦燃燒尾焰
-        const tailLen = 3.2 + preset.radius * 7.5;
-        const tailGeo = new THREE.ConeGeometry(preset.radius * 1.45, tailLen, 16, 1, true);
-        tailGeo.rotateX(-Math.PI / 2);
-        tailGeo.translate(0, 0, -tailLen / 2);
-        const tailMesh = new THREE.Mesh(
-          tailGeo,
-          new THREE.MeshBasicMaterial({
-            map: meteorFlameTex,
-            transparent: true,
-            opacity: 0.88,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            side: THREE.DoubleSide
-          })
-        );
-        mGroup.add(tailMesh);
+        // 2. 前端氣動激波鞘（Bow Shock：半球形白熾空氣壓縮光罩，朝向 +Z 前進方向）
+        const bowShockGeo = new THREE.SphereGeometry(preset.radius * 1.42, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
+        bowShockGeo.rotateX(Math.PI / 2);
+        const bowShockMat = new THREE.MeshBasicMaterial({
+          color: 0xffedd5,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const bowShockMesh = new THREE.Mesh(bowShockGeo, bowShockMat);
+        bowShockMesh.position.z = preset.radius * 0.18;
+        mGroup.add(bowShockMesh);
 
-        // 熾熱火球光暈
+        // 3. 雙層流線電漿尾焰（內層白熾核心 + 外層橘紅高溫氣流鞘）
+        const baseTailLen = 4.6 + preset.radius * 11.5;
+
+        const innerTailGeo = createTeardropFlameGeometry(preset.radius * 0.85, baseTailLen * 0.72, 20, 18);
+        const innerTailMat = new THREE.MeshBasicMaterial({
+          map: meteorFlameTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const innerTailMesh = new THREE.Mesh(innerTailGeo, innerTailMat);
+
+        const outerTailGeo = createTeardropFlameGeometry(preset.radius * 1.65, baseTailLen, 24, 22);
+        const outerTailMat = new THREE.MeshBasicMaterial({
+          map: meteorFlameTex,
+          color: 0xfb923c,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const outerTailMesh = new THREE.Mesh(outerTailGeo, outerTailMat);
+
+        const tailPivot = new THREE.Group();
+        tailPivot.add(outerTailMesh, innerTailMesh);
+        mGroup.add(tailPivot);
+
+        // 4. 熾熱火球頭部的徑向強光暈
         const glowSprite = new THREE.Sprite(
           new THREE.SpriteMaterial({
             map: meteorHeadGlowTex,
-            color: 0xfb923c,
+            color: 0xfed7aa,
             transparent: true,
-            opacity: 0.92,
+            opacity: 0.95,
             blending: THREE.AdditiveBlending,
             depthWrite: false
           })
         );
-        glowSprite.scale.set(preset.radius * 6.5, preset.radius * 6.5, 1);
+        glowSprite.scale.set(preset.radius * 7.2, preset.radius * 7.2, 1);
         mGroup.add(glowSprite);
 
-        // 點擊攔截感應球
+        // 5. 點擊攔截感應球
         const hitMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(Math.max(0.85, preset.radius * 2.6), 10, 10),
+          new THREE.SphereGeometry(Math.max(0.95, preset.radius * 2.8), 10, 10),
           new THREE.MeshBasicMaterial({ visible: false })
         );
         mGroup.add(hitMesh);
 
-        // 從外太陽系小行星帶方向飛向木星（第二顆稍微錯開角度與延遲）
-        const baseAzim = Math.atan2(jGrp.position.z, jGrp.position.x) + (Math.random() - 0.5) * 1.35 + i * 0.42;
-        const spawnDist = 20 + Math.random() * 8 + i * 3.5;
+        // 從外太陽系小行星帶方向斜切飛向木星（第二顆錯開角度與延遲，呈現雙流星雨效果）
+        const baseAzim = Math.atan2(jGrp.position.z, jGrp.position.x) + (Math.random() - 0.5) * 1.45 + i * 0.48;
+        const spawnDist = 22 + Math.random() * 8 + i * 4.0;
         const startPos = new THREE.Vector3(
           jGrp.position.x + Math.cos(baseAzim) * spawnDist,
-          jGrp.position.y + 4.5 + Math.random() * 5.5 + i * 1.8,
+          jGrp.position.y + 5.2 + Math.random() * 5.8 + i * 2.0,
           jGrp.position.z + Math.sin(baseAzim) * spawnDist
         );
         mGroup.position.copy(startPos);
@@ -4000,11 +4228,19 @@
           active: true,
           group: mGroup,
           rockMesh,
+          bowShockMesh,
+          bowShockMat,
+          tailPivot,
+          outerTailMat,
+          innerTailMat,
+          glowSprite,
           hitMesh,
           speed: preset.speed,
           scale: preset.scale,
           radius: preset.radius,
-          delay: i * 0.45,
+          delay: i * 0.55,
+          sparkTimer: 0,
+          phase: Math.random() * Math.PI * 2,
           spinAxis: new THREE.Vector3(Math.random(), Math.random(), Math.random()).normalize()
         };
         hitMesh.userData.meteorObj = meteorRecord;
@@ -4012,15 +4248,17 @@
       }
 
       if (manualTrigger) {
-        showToast(`☄️ 偵測到 ${count} 顆隕石正高速墜向木星！（可直接點擊隕石攔截）`);
+        showToast(`☄️ 偵測到 ${count} 顆高溫隕石正拖曳電漿尾焰墜向木星！（可點擊攔截）`);
       }
     }
 
     function interceptJupiterMeteor(meteorObj) {
       if (!meteorObj || !meteorObj.active) return;
       const targetPos = meteorObj.group.position.clone();
+      const jGrp = getJupiterGroup();
+      const refCenter = jGrp ? jGrp.position.clone() : new THREE.Vector3();
       fireShipLaser(targetPos);
-      spawnImpactExplosion(targetPos, meteorObj.scale * 1.15, true);
+      spawnImpactExplosion(targetPos, refCenter, meteorObj.scale * 1.15, true);
       spaceAudio.playMeteorImpact(0.75);
       incrementInteractionCount(2);
 
@@ -4118,7 +4356,271 @@
       showToast("☀️ 太陽日冕釋放高能閃焰能量波！");
     }
 
-    // 鍵盤快捷鍵：空白鍵發射太空梭雷射、M 鍵召喚木星隕石、F 鍵切換跟隨太空梭
+    // ==========================================================================
+    // 3. 神秘外星飛碟（UFO）星際採樣綁架事件系統
+    // ==========================================================================
+    const ufoSystemGroup = new THREE.Group();
+    scene.add(ufoSystemGroup);
+
+    const ufoGroup = new THREE.Group();
+    ufoGroup.visible = false;
+    ufoSystemGroup.add(ufoGroup);
+
+    // 飛碟金屬主碟身（上下雙層流線碟盤）
+    const ufoHullMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      metalness: 0.88,
+      roughness: 0.18
+    });
+    const ufoLowerMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      metalness: 0.82,
+      roughness: 0.28
+    });
+
+    const upperSaucerGeo = new THREE.SphereGeometry(1.15, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    upperSaucerGeo.scale(1.0, 0.28, 1.0);
+    const upperSaucer = new THREE.Mesh(upperSaucerGeo, ufoHullMat);
+    ufoGroup.add(upperSaucer);
+
+    const lowerSaucerGeo = new THREE.SphereGeometry(1.15, 32, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5);
+    lowerSaucerGeo.scale(1.0, 0.24, 1.0);
+    const lowerSaucer = new THREE.Mesh(lowerSaucerGeo, ufoLowerMat);
+    ufoGroup.add(lowerSaucer);
+
+    // 飛碟邊緣旋轉霓虹燈環與發光燈珠
+    const ufoRimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.14, 0.045, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    ufoRimRing.rotation.x = Math.PI / 2;
+    ufoGroup.add(ufoRimRing);
+
+    const ufoRimLightsPivot = new THREE.Group();
+    ufoGroup.add(ufoRimLightsPivot);
+    const ufoLightBulbs = [];
+    const bulbPalette = [0x34d399, 0x38bdf8, 0xe879f9, 0xfef08a];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const bulbMat = new THREE.MeshBasicMaterial({ color: bulbPalette[i % bulbPalette.length] });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), bulbMat);
+      bulb.position.set(Math.cos(ang) * 1.12, 0.02, Math.sin(ang) * 1.12);
+      ufoRimLightsPivot.add(bulb);
+      ufoLightBulbs.push(bulbMat);
+    }
+
+    // 透明水晶駕駛艙與可愛大眼小綠人駕駛員
+    const ufoDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.52, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xa7f3d0,
+        transparent: true,
+        opacity: 0.48,
+        roughness: 0.1,
+        metalness: 0.1
+      })
+    );
+    ufoDome.position.y = 0.22;
+    ufoGroup.add(ufoDome);
+
+    const alienPilot = new THREE.Group();
+    alienPilot.position.set(0, 0.34, 0);
+    const alienGreenMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.4 });
+    const alienHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), alienGreenMat);
+    alienHead.scale.set(1.05, 1.22, 0.92);
+    alienPilot.add(alienHead);
+
+    const alienEyeMat = new THREE.MeshBasicMaterial({ color: 0x020617 });
+    [-0.075, 0.075].forEach((ex) => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), alienEyeMat);
+      eye.scale.set(0.8, 1.35, 0.6);
+      eye.rotation.z = ex < 0 ? 0.25 : -0.25;
+      eye.position.set(ex, 0.02, 0.145);
+      alienPilot.add(eye);
+    });
+
+    const antennaStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.015, 0.16, 8),
+      alienGreenMat
+    );
+    antennaStem.position.set(0, 0.26, 0);
+    const antennaTip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.032, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    antennaTip.position.set(0, 0.35, 0);
+    alienPilot.add(antennaStem, antennaTip);
+    ufoGroup.add(alienPilot);
+
+    // 底部發光牽引光束（Tractor Beam）
+    const beamHeight = 3.2;
+    const tractorBeamTex = createTailGradientTexture(
+      "rgba(167, 243, 208, 0.85)",
+      "rgba(52, 211, 153, 0.42)",
+      "rgba(16, 185, 129, 0.05)"
+    );
+    const tractorBeamGeo = new THREE.CylinderGeometry(0.26, 1.18, beamHeight, 28, 1, true);
+    tractorBeamGeo.translate(0, -beamHeight / 2 - 0.15, 0);
+    const tractorBeamMat = new THREE.MeshBasicMaterial({
+      map: tractorBeamTex,
+      color: 0x6ee7b7,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const tractorBeamMesh = new THREE.Mesh(tractorBeamGeo, tractorBeamMat);
+    tractorBeamMesh.visible = false;
+    ufoGroup.add(tractorBeamMesh);
+
+    // 牽引光束中被吸起來的可愛「太空乳牛 🐄」模型
+    const spaceCow = new THREE.Group();
+    const cowWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const cowSpotMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+    const cowPinkMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.4 });
+
+    const cowBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.46), cowWhiteMat);
+    const cowSpot = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.14, 0.2), cowSpotMat);
+    cowSpot.position.set(0, 0.03, -0.04);
+    const cowHead = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), cowWhiteMat);
+    cowHead.position.set(0, 0.08, 0.28);
+    const cowSnout = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.08), cowPinkMat);
+    cowSnout.position.set(0, 0.04, 0.39);
+    spaceCow.add(cowBody, cowSpot, cowHead, cowSnout);
+
+    [[-0.1, 0.14], [0.1, 0.14], [-0.1, -0.14], [0.1, -0.14]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), cowSpotMat);
+      leg.position.set(lx, -0.16, lz);
+      spaceCow.add(leg);
+    });
+    spaceCow.visible = false;
+    ufoGroup.add(spaceCow);
+
+    // 躍遷傳送門光環特效
+    const ufoWarpPortal = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 1.35, 40),
+      new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    ufoWarpPortal.rotation.x = Math.PI / 2;
+    ufoWarpPortal.visible = false;
+    ufoSystemGroup.add(ufoWarpPortal);
+
+    // 飛碟點擊感應球
+    const ufoHitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.65, 12, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    ufoGroup.add(ufoHitMesh);
+
+    const ufoEvent = {
+      active: false,
+      state: "idle", // "approaching" | "beaming" | "panicking" | "warping_out"
+      timer: 0,
+      targetPlanetIdx: 2,
+      targetPlanetName: "地球",
+      startPos: new THREE.Vector3(),
+      hoverPos: new THREE.Vector3(),
+      escapeDir: new THREE.Vector3(1, 1, 0).normalize(),
+      portalTimer: 0
+    };
+
+    function spawnUfoEvent(manualTrigger = false) {
+      if (!appConfig.showUfo && !manualTrigger) return;
+      if (ufoEvent.active) {
+        if (manualTrigger) {
+          showToast(`🛸 外星飛碟正在「${ufoEvent.targetPlanetName}」上方進行牽引採樣！快點擊飛碟救援！`);
+        }
+        return;
+      }
+      if (!planetGroups.length) return;
+
+      // 優先挑選地球或隨機行星作為外星人好奇的採樣目標
+      const earthIdx = appConfig.projects.findIndex((p) => (p.buildingType || p.id) === "earth");
+      const chosenIdx = (earthIdx !== -1 && Math.random() < 0.45)
+        ? earthIdx
+        : Math.floor(Math.random() * planetGroups.length);
+
+      const targetGrp = planetGroups[chosenIdx];
+      const targetProj = appConfig.projects[chosenIdx];
+      ufoEvent.targetPlanetIdx = chosenIdx;
+      ufoEvent.targetPlanetName = (targetProj && targetProj.name) || "目標行星";
+
+      const pScale = targetGrp.scale.y || 1;
+      ufoEvent.hoverPos.copy(targetGrp.position).add(new THREE.Vector3(0, 2.55 * pScale + 1.1, 0));
+
+      // 從外太空高處躍遷出現
+      const angle = Math.random() * Math.PI * 2;
+      ufoEvent.startPos.set(
+        ufoEvent.hoverPos.x + Math.cos(angle) * 14,
+        ufoEvent.hoverPos.y + 8.5,
+        ufoEvent.hoverPos.z + Math.sin(angle) * 14
+      );
+
+      ufoGroup.position.copy(ufoEvent.startPos);
+      ufoGroup.scale.setScalar(1.05);
+      ufoGroup.rotation.set(0, 0, 0);
+      ufoGroup.visible = true;
+      tractorBeamMesh.visible = false;
+      spaceCow.visible = false;
+
+      // 開啟出現躍遷光門
+      ufoWarpPortal.position.copy(ufoEvent.startPos);
+      ufoWarpPortal.scale.setScalar(1);
+      ufoWarpPortal.material.opacity = 0.85;
+      ufoWarpPortal.visible = true;
+      ufoEvent.portalTimer = 0.65;
+
+      ufoEvent.active = true;
+      ufoEvent.state = "approaching";
+      ufoEvent.timer = 0;
+
+      spaceAudio.playUfoTheremin();
+      showToast(`🛸 警告！神秘外星飛碟躍遷降臨，正飛向「${ufoEvent.targetPlanetName}」！（點擊飛碟可呼叫太空梭救援）`);
+    }
+
+    function triggerUfoIntercept() {
+      if (!ufoEvent.active || ufoEvent.state === "panicking" || ufoEvent.state === "warping_out") return;
+
+      // 呼叫軌道太空梭發射雷射精準命中飛碟！
+      fireShipLaser(ufoGroup.position.clone());
+      incrementInteractionCount(4); // 連同 fireShipLaser 共 +5 次互動
+      spaceAudio.playUfoWarp();
+
+      ufoEvent.state = "panicking";
+      ufoEvent.timer = 0;
+      tractorBeamMesh.visible = false;
+      spaceCow.visible = false;
+
+      const radialOut = ufoGroup.position.clone().setY(0).normalize();
+      if (radialOut.lengthSq() < 0.01) radialOut.set(1, 0, 0);
+      ufoEvent.escapeDir.copy(radialOut).add(new THREE.Vector3(0, 0.85, 0)).normalize();
+
+      showToast(`🐄 救援成功！太空梭雷射擊退外星飛碟，成功救回太空乳牛！(+5 太空互動)`);
+    }
+
+    if (btnTriggerUfo) {
+      btnTriggerUfo.addEventListener("click", () => {
+        if (!appConfig.showUfo) {
+          appConfig.showUfo = true;
+          const cb = document.getElementById("ed-show-ufo");
+          if (cb) cb.checked = true;
+          applySceneVisibility();
+          saveAppConfig();
+        }
+        spaceAudio.playClickSound(680);
+        spawnUfoEvent(true);
+      });
+    }
+
+    // 鍵盤快捷鍵：空白鍵發射太空梭雷射、M 鍵召喚木星隕石、U 鍵召喚外星飛碟、F 鍵切換跟隨太空梭
     window.addEventListener("keydown", (e) => {
       if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if (isModalOpen) return;
@@ -4127,6 +4629,8 @@
         fireShipLaser();
       } else if (e.key === "m" || e.key === "M") {
         launchJupiterMeteorWave(true);
+      } else if (e.key === "u" || e.key === "U") {
+        spawnUfoEvent(true);
       } else if (e.key === "f" || e.key === "F") {
         setFollowShuttleMode(!isFollowingShuttle);
       }
@@ -4268,6 +4772,7 @@
         s.group.visible = beltStationVisible;
       });
       jupiterMeteorSystemGroup.visible = appConfig.showJupiterMeteors !== false;
+      ufoSystemGroup.visible = appConfig.showUfo !== false;
     }
 
     function selectPlanetForEdit(idx) {
@@ -4288,6 +4793,7 @@
       document.getElementById("ed-show-astronaut-comet").checked = appConfig.showAstronautComet !== false;
       document.getElementById("ed-show-belt-station").checked = appConfig.showBeltStation !== false;
       document.getElementById("ed-show-jupiter-meteors").checked = appConfig.showJupiterMeteors !== false;
+      document.getElementById("ed-show-ufo").checked = appConfig.showUfo !== false;
     }
 
     function populatePlanetForm() {
@@ -4338,14 +4844,15 @@
       applySiteTitles();
       saveAppConfig();
     });
-    ["ed-show-orbits", "ed-show-ship", "ed-show-astronaut-comet", "ed-show-belt-station", "ed-show-jupiter-meteors"].forEach((id) => {
+    ["ed-show-orbits", "ed-show-ship", "ed-show-astronaut-comet", "ed-show-belt-station", "ed-show-jupiter-meteors", "ed-show-ufo"].forEach((id) => {
       document.getElementById(id).addEventListener("change", (e) => {
         const keyMap = {
           "ed-show-orbits": "showOrbits",
           "ed-show-ship": "showShip",
           "ed-show-astronaut-comet": "showAstronautComet",
           "ed-show-belt-station": "showBeltStation",
-          "ed-show-jupiter-meteors": "showJupiterMeteors"
+          "ed-show-jupiter-meteors": "showJupiterMeteors",
+          "ed-show-ufo": "showUfo"
         };
         appConfig[keyMap[id]] = e.target.checked;
         applySceneVisibility();
@@ -4573,6 +5080,7 @@
 
     const clock = new THREE.Clock();
     let nextJupiterMeteorTimer = 4.5; // 啟動後 4.5 秒迎來第一波木星隕石
+    let nextUfoEventTimer = 13.0; // 啟動後 13 秒首度觸發神秘外星飛碟事件
 
     function animate() {
       requestAnimationFrame(animate);
@@ -4773,17 +5281,60 @@
           const impactRadius = 1.68 * jupiterScale;
 
           if (dist <= impactRadius) {
-            // 隕石撞入木星濃厚雲層，產生火光閃爆與衝擊波
-            const hitPoint = targetCenter.clone().sub(toJupiter.normalize().multiplyScalar(impactRadius * 0.96));
-            spawnImpactExplosion(hitPoint, m.scale, false);
+            // 隕石撞入木星濃厚雲層，產生雙層火光衝擊波與大氣餘燼疤痕
+            const hitPoint = targetCenter.clone().sub(toJupiter.normalize().multiplyScalar(impactRadius * 0.97));
+            spawnImpactExplosion(hitPoint, targetCenter, m.scale, false);
             spaceAudio.playMeteorImpact(m.scale);
             jupiterMeteorSystemGroup.remove(m.group);
             jupiterMeteors.splice(i, 1);
           } else {
             const dir = toJupiter.normalize();
-            m.group.position.addScaledVector(dir, dt * m.speed);
+            // 越靠近木星引力井與外層大氣，速度加快且大氣摩擦燃燒越劇烈
+            const proximity = Math.max(0, Math.min(1, 1 - (dist - impactRadius) / 18));
+            const currentSpeed = m.speed * (1 + proximity * 0.65);
+
+            m.group.position.addScaledVector(dir, dt * currentSpeed);
             m.group.lookAt(targetCenter);
-            m.rockMesh.rotateOnAxis(m.spinAxis, dt * 4.5);
+            m.rockMesh.rotateOnAxis(m.spinAxis, dt * (4.5 + proximity * 4.0));
+
+            // 動態湍流尾焰脈動與大氣摩擦增亮
+            const flicker = 0.9 + Math.sin(elapsed * 38 + m.phase) * 0.14 + Math.cos(elapsed * 23 + m.phase) * 0.08;
+            const tailStretch = (1 + proximity * 0.55) * flicker;
+            m.tailPivot.scale.set(
+              1 + Math.sin(elapsed * 31 + m.phase) * 0.08,
+              1 + Math.cos(elapsed * 29 + m.phase) * 0.08,
+              tailStretch
+            );
+            m.outerTailMat.opacity = Math.min(0.95, (0.68 + proximity * 0.28) * flicker);
+            m.innerTailMat.opacity = Math.min(1.0, (0.85 + proximity * 0.15) * flicker);
+            m.bowShockMat.opacity = Math.min(0.95, (0.55 + proximity * 0.4) * flicker);
+
+            const headGlowSize = m.radius * (6.5 + proximity * 4.2) * flicker;
+            m.glowSprite.scale.set(headGlowSize, headGlowSize, 1);
+
+            // 沿途持續剝落熾熱火星粒子殘跡
+            m.sparkTimer -= dt;
+            if (m.sparkTimer <= 0) {
+              emitMeteorTrailSpark(m.group.position, dir, m.radius, 0.75 + proximity * 0.65);
+              m.sparkTimer = Math.max(0.022, 0.055 - proximity * 0.03);
+            }
+          }
+        }
+
+        // 更新飛行中剝落的火星粒子
+        for (let i = meteorSparks.length - 1; i >= 0; i--) {
+          const sp = meteorSparks[i];
+          sp.age += dt;
+          const p = sp.age / sp.maxAge;
+          if (p >= 1) {
+            jupiterMeteorSystemGroup.remove(sp.sprite);
+            sp.sprite.material.dispose();
+            meteorSparks.splice(i, 1);
+          } else {
+            sp.sprite.position.addScaledVector(sp.vel, dt);
+            sp.sprite.material.opacity = (1 - p) * 0.88;
+            const curS = sp.baseSize * (1 - p * 0.65);
+            sp.sprite.scale.set(curS, curS, 1);
           }
         }
 
@@ -4793,31 +5344,53 @@
           const p = fx.age / fx.maxAge;
           if (p >= 1) {
             jupiterMeteorSystemGroup.remove(fx.shockRing);
+            jupiterMeteorSystemGroup.remove(fx.outerShockRing);
             jupiterMeteorSystemGroup.remove(fx.flashSprite);
             jupiterMeteorSystemGroup.remove(fx.debrisPoints);
             fx.shockRing.geometry.dispose();
             fx.ringMat.dispose();
+            fx.outerShockRing.geometry.dispose();
+            fx.outerRingMat.dispose();
             fx.debrisGeo.dispose();
             fx.debrisMat.dispose();
+            if (fx.scarMesh) {
+              jupiterMeteorSystemGroup.remove(fx.scarMesh);
+              fx.scarMesh.geometry.dispose();
+              fx.scarMat.dispose();
+            }
             impactEffects.splice(i, 1);
           } else {
-            const ringScale = 1 + p * 5.2 * fx.scale;
+            // 主衝擊波（快速擴散）
+            const ringScale = 1 + Math.pow(p, 0.7) * 5.6 * fx.scale;
             fx.shockRing.scale.set(ringScale, ringScale, 1);
-            fx.shockRing.lookAt(camera.position);
-            fx.ringMat.opacity = (1 - p) * 0.9;
+            fx.ringMat.opacity = Math.pow(1 - p, 1.4) * 0.92;
 
-            const flashScale = (1 - p) * 3.4 * fx.scale;
+            // 次級熱浪波（稍慢擴散）
+            const outerScale = 1 + Math.pow(p, 0.85) * 4.2 * fx.scale;
+            fx.outerShockRing.scale.set(outerScale, outerScale, 1);
+            fx.outerRingMat.opacity = Math.pow(1 - p, 1.2) * 0.82;
+
+            // 木星雲頂餘燼光斑（緩慢冷卻淡出）
+            if (fx.scarMesh && fx.scarMat) {
+              const scarExpand = 1 + Math.min(0.45, p * 0.8);
+              fx.scarMesh.scale.set(scarExpand, scarExpand, 1);
+              fx.scarMat.opacity = Math.pow(1 - p, 0.85) * 0.85;
+            }
+
+            const flashScale = Math.pow(1 - p, 1.5) * 3.8 * fx.scale;
             fx.flashSprite.scale.set(flashScale, flashScale, 1);
-            fx.flashSprite.material.opacity = 1 - p;
+            fx.flashSprite.material.opacity = Math.pow(1 - p, 1.3);
 
             const dArr = fx.debrisGeo.attributes.position.array;
             for (let k = 0; k < fx.debrisVelocities.length; k++) {
               dArr[k * 3] += fx.debrisVelocities[k].x * dt;
               dArr[k * 3 + 1] += fx.debrisVelocities[k].y * dt;
               dArr[k * 3 + 2] += fx.debrisVelocities[k].z * dt;
+              // 模擬大氣阻力減速
+              fx.debrisVelocities[k].multiplyScalar(0.97);
             }
             fx.debrisGeo.attributes.position.needsUpdate = true;
-            fx.debrisMat.opacity = 1 - p;
+            fx.debrisMat.opacity = Math.pow(1 - p, 1.15);
           }
         }
       }
@@ -4857,6 +5430,111 @@
           const s = 1 + p * 38;
           rw.mesh.scale.set(s, s, 1);
           rw.mat.opacity = (1 - p) * 0.85;
+        }
+      }
+
+      // 神秘外星飛碟（UFO）星際採樣綁架事件更新
+      if (appConfig.showUfo) {
+        // 獨立更新躍遷傳送門光環淡出，確保即使飛碟已離場也能完整淡出並徹底隱藏
+        if (ufoEvent.portalTimer > 0) {
+          ufoEvent.portalTimer = Math.max(0, ufoEvent.portalTimer - dt);
+          const pRatio = 1 - ufoEvent.portalTimer / 0.65;
+          ufoWarpPortal.visible = true;
+          ufoWarpPortal.scale.setScalar(1 + pRatio * 1.8);
+          ufoWarpPortal.material.opacity = (1 - pRatio) * 0.85;
+          if (ufoEvent.portalTimer <= 0) {
+            ufoWarpPortal.material.opacity = 0;
+            ufoWarpPortal.visible = false;
+          }
+        } else if (ufoWarpPortal.visible) {
+          ufoWarpPortal.material.opacity = 0;
+          ufoWarpPortal.visible = false;
+        }
+
+        if (!ufoEvent.active) {
+          nextUfoEventTimer -= dt;
+          if (nextUfoEventTimer <= 0) {
+            spawnUfoEvent(false);
+            nextUfoEventTimer = 24 + Math.random() * 14;
+          }
+        } else {
+          ufoEvent.timer += dt;
+          ufoRimLightsPivot.rotation.y += dt * 4.5;
+          alienPilot.rotation.y = Math.sin(elapsed * 3.2) * 0.45;
+
+          const targetGrp = planetGroups[ufoEvent.targetPlanetIdx];
+          if (targetGrp) {
+            const pScale = targetGrp.scale.y || 1;
+            ufoEvent.hoverPos.copy(targetGrp.position).add(new THREE.Vector3(0, 2.55 * pScale + 1.1, 0));
+          }
+
+          if (ufoEvent.state === "approaching") {
+            const moveDuration = 2.2;
+            const t = Math.min(1, ufoEvent.timer / moveDuration);
+            const ease = 1 - Math.pow(1 - t, 3);
+            ufoGroup.position.lerpVectors(ufoEvent.startPos, ufoEvent.hoverPos, ease);
+            ufoGroup.rotation.z = Math.sin(t * Math.PI) * 0.24;
+
+            if (t >= 1) {
+              ufoEvent.state = "beaming";
+              ufoEvent.timer = 0;
+              tractorBeamMesh.visible = true;
+              spaceCow.visible = true;
+              spaceAudio.playUfoTheremin();
+            }
+          } else if (ufoEvent.state === "beaming") {
+            ufoGroup.position.x = ufoEvent.hoverPos.x + Math.sin(elapsed * 2.4) * 0.22;
+            ufoGroup.position.y = ufoEvent.hoverPos.y + Math.sin(elapsed * 3.5) * 0.14;
+            ufoGroup.position.z = ufoEvent.hoverPos.z + Math.cos(elapsed * 2.1) * 0.22;
+            ufoGroup.rotation.z = Math.sin(elapsed * 2.8) * 0.08;
+
+            // 牽引光束閃爍與太空乳牛漂浮吸升動畫
+            tractorBeamMat.opacity = 0.58 + Math.sin(elapsed * 16) * 0.16;
+            const beamCycle = (ufoEvent.timer % 3.2) / 3.2;
+            spaceCow.position.set(0, -2.55 + beamCycle * 1.85, 0);
+            spaceCow.rotation.y += dt * 2.6;
+            spaceCow.rotation.z = Math.sin(elapsed * 5) * 0.35;
+
+            // 若玩家未介入，懸停採樣 9.5 秒後自動躍遷離去
+            if (ufoEvent.timer >= 9.5) {
+              tractorBeamMesh.visible = false;
+              spaceCow.visible = false;
+              ufoEvent.state = "warping_out";
+              ufoEvent.timer = 0;
+              ufoWarpPortal.position.copy(ufoGroup.position);
+              ufoWarpPortal.scale.setScalar(1);
+              ufoWarpPortal.material.opacity = 0.85;
+              ufoWarpPortal.visible = true;
+              ufoEvent.portalTimer = 0.65;
+              spaceAudio.playUfoWarp();
+            }
+          } else if (ufoEvent.state === "panicking") {
+            // 被太空梭雷射擊中後驚慌原地高速旋轉晃動 0.9 秒
+            ufoGroup.rotation.y += dt * 22;
+            ufoGroup.rotation.z = Math.sin(ufoEvent.timer * 34) * 0.48;
+            ufoGroup.position.y += dt * 1.4;
+
+            if (ufoEvent.timer >= 0.9) {
+              ufoEvent.state = "warping_out";
+              ufoEvent.timer = 0;
+              ufoWarpPortal.position.copy(ufoGroup.position);
+              ufoWarpPortal.scale.setScalar(1);
+              ufoWarpPortal.material.opacity = 0.85;
+              ufoWarpPortal.visible = true;
+              ufoEvent.portalTimer = 0.65;
+            }
+          } else if (ufoEvent.state === "warping_out") {
+            // 超光速彈射拉伸消失
+            ufoGroup.position.addScaledVector(ufoEvent.escapeDir, dt * 38);
+            const stretch = Math.max(0.01, 1 - ufoEvent.timer / 0.65);
+            ufoGroup.scale.set(stretch, stretch, 1 + (1 - stretch) * 2.5);
+
+            if (ufoEvent.timer >= 0.65) {
+              ufoGroup.visible = false;
+              ufoEvent.active = false;
+              ufoEvent.state = "idle";
+            }
+          }
         }
       }
 
