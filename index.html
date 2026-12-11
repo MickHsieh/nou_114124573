@@ -1507,6 +1507,12 @@
   </footer>
 
   <script>
+    // 匯出用原始文件模板：必須在任何執行期 DOM 變更（載入提示移除、canvas/labels 建立、
+    // boot loader 插入 CDN script、主題/按鈕/表單狀態改變）發生之前擷取。
+    // 之後「下載成品 HTML」以此模板為底、只替換 DEFAULT_CONFIG，確保匯出檔與本體等價：
+    // 保留 preconnect/preload、非阻塞 boot loader、載入提示層，且無執行期狀態殘留。
+    const PRISTINE_HTML_TEMPLATE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
     // 主程式包成函式：等 Three.js 非阻塞載入完成、且 UI 已首繪後才執行，
     // 避免同步 CDN script 與場景初始化阻塞解析與首繪。內容與原版相同，未改畫質參數。
     function startSolarSystemApp() {
@@ -1522,6 +1528,39 @@
      * ==========================================================================
      */
     const STORAGE_KEY = "solar_system_portfolio_v2";
+
+    // 八大行星軌道環半徑（單一來源：軌道環繪製、行星初始位置與舊設定遷移共用，
+    // 避免多處硬編碼不一致導致行星不在環線上）
+    const ORBIT_RADII = [5.8, 7.8, 10.2, 12.6, 15.5, 18.2, 20.8, 23.4];
+    const ORBIT_PLANET_IDS = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
+
+    // 舊版 DEFAULT_CONFIG 的行星座標：其 hypot 與軌道環半徑不符（行星不在環線上）。
+    // localStorage / 舊匯入檔若仍是這組舊預設座標，載入時等比縮放到正確軌道（保留方位角）；
+    // 使用者自己拖曳/滑桿改過的座標不會命中此表，不受影響，自由定位功能維持不變。
+    const LEGACY_DEFAULT_ORBIT_POSITIONS = {
+      mercury: [-5.5, 3.5], venus: [6.8, 4.2], earth: [-9.5, -5], mars: [10.5, -5.5],
+      jupiter: [-14.2, 6.5], saturn: [15, 7], uranus: [-17.5, -10.5], neptune: [18, -11.2]
+    };
+
+    function migrateLegacyOrbitPositions(config) {
+      if (!config || !Array.isArray(config.projects)) return false;
+      let migrated = false;
+      config.projects.forEach((proj) => {
+        if (!proj) return;
+        const legacy = LEGACY_DEFAULT_ORBIT_POSITIONS[proj.id];
+        const radius = ORBIT_RADII[ORBIT_PLANET_IDS.indexOf(proj.id)];
+        if (!legacy || !radius) return;
+        if (Math.abs(proj.x - legacy[0]) < 0.01 && Math.abs(proj.z - legacy[1]) < 0.01) {
+          const dist = Math.hypot(proj.x, proj.z);
+          if (dist > 0.001) {
+            proj.x = Math.round((proj.x / dist) * radius * 10000) / 10000;
+            proj.z = Math.round((proj.z / dist) * radius * 10000) / 10000;
+            migrated = true;
+          }
+        }
+      });
+      return migrated;
+    }
 
     // [CONFIG_START]
     const DEFAULT_CONFIG = {
@@ -1548,9 +1587,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/bazi_system.html",
           "openInNewTab": true,
-          "x": -5.5,
+          "x": -4.8932,
           "y": 0.2,
-          "z": 3.5,
+          "z": 3.1139,
           "scale": 0.95,
           "rotationY": 15,
           "baseColor": "#94a3b8",
@@ -1569,9 +1608,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/mahjong_16.html",
           "openInNewTab": true,
-          "x": 6.8,
+          "x": 6.6362,
           "y": 0.3,
-          "z": 4.2,
+          "z": 4.0988,
           "scale": 1,
           "rotationY": -20,
           "baseColor": "#eab308",
@@ -1590,9 +1629,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/expense_tracker.html",
           "openInNewTab": true,
-          "x": -9.5,
+          "x": -9.0262,
           "y": 0.4,
-          "z": -5,
+          "z": -4.7506,
           "scale": 1.05,
           "rotationY": 0,
           "baseColor": "#1d4ed8",
@@ -1611,9 +1650,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/neon_minesweeper.html",
           "openInNewTab": true,
-          "x": 10.5,
+          "x": 11.1615,
           "y": 0.2,
-          "z": -5.5,
+          "z": -5.8465,
           "scale": 1,
           "rotationY": 30,
           "baseColor": "#dc2626",
@@ -1634,9 +1673,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/neon_tetris.html",
           "openInNewTab": true,
-          "x": -14.2,
+          "x": -14.0936,
           "y": 0.5,
-          "z": 6.5,
+          "z": 6.4513,
           "scale": 1.15,
           "rotationY": -10,
           "baseColor": "#d97706",
@@ -1655,9 +1694,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/ai.html",
           "openInNewTab": true,
-          "x": 15,
+          "x": 16.4925,
           "y": 0.6,
-          "z": 7,
+          "z": 7.6965,
           "scale": 1.1,
           "rotationY": 25,
           "baseColor": "#eab308",
@@ -1676,9 +1715,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/pomodoro_station.html",
           "openInNewTab": true,
-          "x": -17.5,
+          "x": -17.8359,
           "y": 0.3,
-          "z": -10.5,
+          "z": -10.7015,
           "scale": 1,
           "rotationY": -35,
           "baseColor": "#06b6d4",
@@ -1697,9 +1736,9 @@
           ],
           "url": "https://mickhsieh.github.io/nou_114124573/memory_game.html",
           "openInNewTab": true,
-          "x": 18,
+          "x": 19.8679,
           "y": 0.4,
-          "z": -11.2,
+          "z": -12.3623,
           "scale": 1,
           "rotationY": 40,
           "baseColor": "#1d4ed8",
@@ -1715,13 +1754,19 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.projects)) {
-            return Object.assign({}, DEFAULT_CONFIG, parsed);
+            const merged = Object.assign({}, DEFAULT_CONFIG, parsed);
+            if (migrateLegacyOrbitPositions(merged)) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch (e) { /* 忽略寫回失敗 */ }
+            }
+            return merged;
           }
         }
       } catch (e) {
         console.warn("讀取 localStorage 設定失敗，使用預設值。", e);
       }
-      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      const fresh = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      migrateLegacyOrbitPositions(fresh);
+      return fresh;
     }
 
     let appConfig = loadAppConfig();
@@ -4062,7 +4107,6 @@
     }
 
     // 八大行星動態建構器
-    const orbitRadiiDefault = [5.8, 7.8, 10.2, 12.6, 15.5, 18.2, 20.8, 23.4];
     const orbitSpeedsDefault = [0.42, 0.31, 0.24, 0.19, 0.13, 0.095, 0.068, 0.052];
 
     function rebuildAllPlanets() {
@@ -4085,9 +4129,9 @@
 
       appConfig.projects.forEach((proj, idx) => {
         const pGroup = new THREE.Group();
-        const px = Number.isFinite(proj.x) ? proj.x : Math.cos(idx) * (orbitRadiiDefault[idx] || 12);
+        const px = Number.isFinite(proj.x) ? proj.x : Math.cos(idx) * (ORBIT_RADII[idx] || 12);
         const py = Number.isFinite(proj.y) ? proj.y : 0.3;
-        const pz = Number.isFinite(proj.z) ? proj.z : Math.sin(idx) * (orbitRadiiDefault[idx] || 12);
+        const pz = Number.isFinite(proj.z) ? proj.z : Math.sin(idx) * (ORBIT_RADII[idx] || 12);
         pGroup.position.set(px, py, pz);
         pGroup.scale.setScalar(proj.scale || 1.0);
         pGroup.rotation.y = THREE.MathUtils.degToRad(proj.rotationY || 0);
@@ -4273,7 +4317,7 @@
 
     const orbitsGroup = new THREE.Group();
     scene.add(orbitsGroup);
-    [5.8, 7.8, 10.2, 12.6, 15.5, 18.2, 20.8, 23.4].forEach((r, idx) => {
+    ORBIT_RADII.forEach((r, idx) => {
       const ringGeo = new THREE.RingGeometry(r - 0.04, r + 0.04, 96);
       const ringMat = new THREE.MeshBasicMaterial({
         color: idx === 2 ? 0x38bdf8 : 0x94a3b8,
@@ -6165,13 +6209,10 @@
         proj[propKey] = val;
         document.getElementById(valId).textContent = `${val}${suffix}`;
 
-        if (propKey === "x") {
-          grp.position.x = val;
-          grp.userData.orbitRadius = Math.hypot(proj.x, proj.z);
-          grp.userData.orbitAngle = Math.atan2(proj.z, proj.x);
-        }
-        if (propKey === "z") {
-          grp.position.z = val;
+        if (propKey === "x" || propKey === "z") {
+          // 同步完整 XZ，避免另一軸殘留公轉中的位置、與設定座標不一致
+          grp.position.x = proj.x;
+          grp.position.z = proj.z;
           grp.userData.orbitRadius = Math.hypot(proj.x, proj.z);
           grp.userData.orbitAngle = Math.atan2(proj.z, proj.x);
         }
@@ -6270,6 +6311,7 @@
           const imported = JSON.parse(ev.target.result);
           if (imported && Array.isArray(imported.projects)) {
             appConfig = Object.assign({}, DEFAULT_CONFIG, imported);
+            migrateLegacyOrbitPositions(appConfig);
             selectedEditIndex = 0;
             applySiteTitles();
             applySceneVisibility();
@@ -6289,95 +6331,22 @@
       importInput.value = "";
     });
 
-    // 下載乾淨的成品 index.html（複製 DOM 並清除執行期殘留畫布與暫時 UI 狀態）
+    // 下載成品 index.html：以解析期擷取的原始文件模板為底，只替換 DEFAULT_CONFIG。
+    // 不 clone 執行期 DOM，避免帶出已移除的載入提示缺失、boot loader 插入的同步 CDN script
+    // （會破壞 preload/非阻塞優化）、canvas/labels、主題與按鈕狀態、表單 property 等殘留，
+    // 確保匯出檔與本體等價（優化、守衛、降級、載入提示全保留），且可再次匯出。
     document.getElementById("btn-download-html").addEventListener("click", () => {
       try {
-        const clonedDoc = document.documentElement.cloneNode(true);
-
-        const cleanCanvasBox = clonedDoc.querySelector("#canvas-container");
-        if (cleanCanvasBox) cleanCanvasBox.innerHTML = "";
-
-        const cleanLabels = clonedDoc.querySelector("#labels-layer");
-        if (cleanLabels) cleanLabels.innerHTML = "";
-
-        const cleanChips = clonedDoc.querySelector("#ed-planet-chips");
-        if (cleanChips) cleanChips.innerHTML = "";
-
-        const drawer = clonedDoc.querySelector("#editor-drawer");
-        if (drawer) drawer.classList.remove("open");
-
-        const toggleEdBtn = clonedDoc.querySelector("#btn-toggle-editor");
-        if (toggleEdBtn) {
-          toggleEdBtn.classList.remove("active");
-          toggleEdBtn.textContent = "🛠️ 編輯模式";
-        }
-
-        const cruiseBtn = clonedDoc.querySelector("#btn-cruise");
-        if (cruiseBtn) {
-          cruiseBtn.classList.add("active");
-          cruiseBtn.textContent = "🛸 自動巡航：開";
-        }
-
-        const audioBtn = clonedDoc.querySelector("#btn-audio");
-        if (audioBtn) {
-          audioBtn.classList.remove("active");
-          audioBtn.textContent = "🔇 太空音效：關";
-        }
-
-        const soundscapeBtn = clonedDoc.querySelector("#btn-soundscape");
-        if (soundscapeBtn) {
-          soundscapeBtn.classList.remove("active");
-          soundscapeBtn.textContent = "🎵 宇宙音景：關";
-        }
-
-        const gyroBtn = clonedDoc.querySelector("#btn-gyro");
-        if (gyroBtn) {
-          gyroBtn.classList.remove("active");
-          gyroBtn.textContent = "📱 體感視差";
-        }
-
-        const followBtn = clonedDoc.querySelector("#btn-follow-shuttle");
-        if (followBtn) {
-          followBtn.classList.remove("active");
-          followBtn.textContent = "🛸 跟隨太空梭";
-        }
-
-        const laserCountEl = clonedDoc.querySelector("#laser-count");
-        if (laserCountEl) laserCountEl.textContent = "0";
-
-        const achCountEl = clonedDoc.querySelector("#achievement-count");
-        if (achCountEl) achCountEl.textContent = "0/4";
-
-        const toastEl = clonedDoc.querySelector("#toast-banner");
-        if (toastEl) toastEl.classList.remove("show");
-
-        const achToastClone = clonedDoc.querySelector("#achievement-toast");
-        if (achToastClone) achToastClone.classList.remove("show");
-
-        const flashEl = clonedDoc.querySelector("#hyperspace-flash");
-        if (flashEl) flashEl.classList.remove("active");
-
-        const modalEl = clonedDoc.querySelector("#project-modal");
-        if (modalEl) {
-          modalEl.classList.remove("open");
-          modalEl.setAttribute("aria-hidden", "true");
-        }
-
-        const achModalClone = clonedDoc.querySelector("#achievement-modal");
-        if (achModalClone) {
-          achModalClone.classList.remove("open");
-          achModalClone.setAttribute("aria-hidden", "true");
-        }
-
-        const hintEl = clonedDoc.querySelector("#bottom-hint-text");
-        if (hintEl) {
-          hintEl.textContent = "🪐 點行星看作品 ｜ ☄️ 點彗星許願 ｜ 🛸 點 UFO 救乳牛 ｜ 🏆 點右下成就換塗裝";
-        }
-
-        let cleanHtml = "<!DOCTYPE html>\n" + clonedDoc.outerHTML;
-        const configBlock = `// [CONFIG_START]\n    const DEFAULT_CONFIG = ${JSON.stringify(appConfig, null, 6)};\n    // [CONFIG_END]`;
-        cleanHtml = cleanHtml.replace(/\/\/ \[CONFIG_START\][\s\S]*?\/\/ \[CONFIG_END\]/, configBlock);
-
+        const exportConfig = JSON.parse(JSON.stringify(appConfig));
+        migrateLegacyOrbitPositions(exportConfig);
+        const configJson = JSON.stringify(exportConfig, null, 6).replace(/</g, "\\u003c");
+        const configBlock = "// [CONFIG_START]\n    const DEFAULT_CONFIG = " + configJson + ";\n    // [CONFIG_END]";
+        let replaced = false;
+        const cleanHtml = PRISTINE_HTML_TEMPLATE.replace(
+          /\/\/ \[CONFIG_START\][\s\S]*?\/\/ \[CONFIG_END\]/,
+          () => { replaced = true; return configBlock; }
+        );
+        if (!replaced) throw new Error("找不到 CONFIG 區塊，匯出中止以免產生不完整成品");
         triggerFileDownload("index.html", cleanHtml, "text/html;charset=utf-8");
         showToast("🎉 已產生乾淨成品 index.html（含最新設定），可直接上傳 GitHub Pages！");
       } catch (err) {
@@ -7119,6 +7088,16 @@
       updateLabelsPosition();
       renderer.render(scene, camera);
     }
+
+    // QA 唯讀掛鉤：供自動化測試量測行星實際座標與目前設定（不影響畫面與功能）
+    window.__solarDebug = {
+      orbitRadii: ORBIT_RADII.slice(),
+      getPlanetPositions: () => planetGroups.map((g) => ({
+        x: g.position.x, y: g.position.y, z: g.position.z,
+        orbitRadius: g.userData.orbitRadius, orbitAngle: g.userData.orbitAngle
+      })),
+      getConfig: () => JSON.parse(JSON.stringify(appConfig))
+    };
 
     // 啟動初始化
     applySiteTitles();
