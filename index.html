@@ -625,12 +625,73 @@
 
     @media (max-width: 680px) and (orientation: portrait) {
       .editor-drawer {
-        top: 128px;
-        bottom: 92px;
+        top: 168px;
+        bottom: 88px;
         right: 10px;
-        width: calc(100vw - 20px);
-        max-width: 420px;
+        left: 10px;
+        width: auto;
+        max-width: none;
       }
+    }
+
+    .editor-header {
+      padding: 14px 18px;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .editor-header-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .editor-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-add-planet {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-add-planet:hover {
+      opacity: 0.9;
+    }
+
+    .btn-finish-editor {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .btn-finish-editor:hover {
+      background: rgba(16, 185, 129, 0.36);
+      color: #ffffff;
+    }
     }
 
     .editor-header {
@@ -960,7 +1021,10 @@
   <aside class="editor-drawer" id="editor-drawer" aria-label="星系編輯器">
     <div class="editor-header">
       <span class="editor-header-title">🪐 星系編輯器</span>
-      <button class="btn-add-planet" id="btn-add-planet">+ 新增星球</button>
+      <div class="editor-header-actions">
+        <button class="btn-add-planet" id="btn-add-planet">+ 新增星球</button>
+        <button class="btn-finish-editor" id="btn-close-editor" title="收合編輯器並返回主畫面">✅ 完成</button>
+      </div>
     </div>
 
     <div class="editor-body">
@@ -5660,7 +5724,11 @@
         if (cleanChips) cleanChips.innerHTML = "";
 
         const drawer = clonedDoc.querySelector("#editor-drawer");
-        if (drawer) drawer.classList.remove("open");
+        if (drawer) {
+          drawer.classList.remove("open");
+          drawer.style.top = "";
+          drawer.style.bottom = "";
+        }
 
         const toggleEdBtn = clonedDoc.querySelector("#btn-toggle-editor");
         if (toggleEdBtn) {
@@ -5737,11 +5805,30 @@
       });
     }
 
-    btnToggleEditor.addEventListener("click", () => {
-      isEditMode = !isEditMode;
+    function syncEditorDrawerPosition() {
+      if (!editorDrawer) return;
+      const isMobilePortrait = window.matchMedia("(max-width: 680px) and (orientation: portrait)").matches;
+      if (isMobilePortrait) {
+        const topHud = document.querySelector(".top-hud");
+        const bottomHud = document.querySelector(".bottom-hud");
+        if (topHud) {
+          editorDrawer.style.top = `${Math.ceil(topHud.getBoundingClientRect().bottom + 8)}px`;
+        }
+        if (bottomHud) {
+          editorDrawer.style.bottom = `${Math.ceil(window.innerHeight - bottomHud.getBoundingClientRect().top + 8)}px`;
+        }
+      } else {
+        editorDrawer.style.top = "";
+        editorDrawer.style.bottom = "";
+      }
+    }
+
+    function setEditMode(enabled) {
+      isEditMode = enabled;
       btnToggleEditor.classList.toggle("active", isEditMode);
       btnToggleEditor.textContent = isEditMode ? "✅ 完成編輯" : "🛠️ 編輯模式";
       editorDrawer.classList.toggle("open", isEditMode);
+      syncEditorDrawerPosition();
 
       if (isEditMode) {
         closeProjectModal();
@@ -5750,7 +5837,18 @@
         labelElements.forEach((el) => el.classList.remove("editing-selected"));
       }
       spaceAudio.playClickSound(600);
+    }
+
+    btnToggleEditor.addEventListener("click", () => {
+      setEditMode(!isEditMode);
     });
+
+    const btnCloseEditor = document.getElementById("btn-close-editor");
+    if (btnCloseEditor) {
+      btnCloseEditor.addEventListener("click", () => {
+        setEditMode(false);
+      });
+    }
 
     initEditorBindings();
 
@@ -6348,6 +6446,7 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
       defaultCamPos = getResponsivePanoramaPos();
+      syncEditorDrawerPosition();
     });
 
     updateLabelsPosition();
