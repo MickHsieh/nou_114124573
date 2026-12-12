@@ -2572,11 +2572,12 @@
       const deepOceanCol = new THREE.Color(oceanHex || "#0b2569");
       const midOceanCol = deepOceanCol.clone().lerp(new THREE.Color("#1d4ed8"), 0.55);
       const shelfCol = new THREE.Color("#0ea5e9");
-      const lushGreenCol = new THREE.Color(landHex || "#16a34a");
-      const forestCol = new THREE.Color("#14532d");
-      const desertCol = new THREE.Color("#d97706");
-      const savannaCol = new THREE.Color("#84cc16");
-      const mountainCol = new THREE.Color("#78716c");
+      // 五大洲以綠色系為主：亮綠/草原綠/森林綠的自然深淺變化，
+      // 不再用沙漠橙與山地灰大面積覆蓋，避免陸地看起來不是綠色。
+      const lushGreenCol = new THREE.Color(landHex || "#22c55e");
+      const lightGreenCol = lushGreenCol.clone().lerp(new THREE.Color("#86efac"), 0.45);
+      const forestCol = lushGreenCol.clone().lerp(new THREE.Color("#14532d"), 0.62);
+      const highlandCol = lushGreenCol.clone().lerp(new THREE.Color("#a7c4a0"), 0.35);
 
       for (let y = 0; y < h; y++) {
         const latDeg = 90 - (y / h) * 180;
@@ -2593,11 +2594,18 @@
           const idx = (y * w + x) * 4;
           const baseMask = maskData[idx] / 255;
           const landSignal = baseMask * 0.72 + (coastNoise - 0.46) * 0.65;
+          const lonDeg = (x / w) * 360 - 180;
 
           let r, g, b, bumpVal;
 
-          if (latDeg < -67 + (coastNoise - 0.5) * 6 || latDeg > 81 + (coastNoise - 0.5) * 5) {
-            r = 242; g = 247; b = 252;
+          // 南極洲整片雪原（約南緯 62 度以南）＋北極明顯冰帽（約北緯 73 度以北，
+          // 邊緣以噪聲做不規則海岸）＋格陵蘭冰原；白色帶輕微明暗避免死白。
+          const isAntarcticSnow = latDeg < -62 + (coastNoise - 0.5) * 5;
+          const isArcticSnow = latDeg > 73 + (coastNoise - 0.5) * 6;
+          const isGreenlandIce = baseMask > 0.5 && lonDeg > -60 && lonDeg < -18 && latDeg > 59;
+          if (isAntarcticSnow || isArcticSnow || isGreenlandIce) {
+            const snowShade = 238 + Math.floor(detailNoise * 14);
+            r = snowShade - 4; g = snowShade; b = Math.min(255, snowShade + 6);
             bumpVal = 150;
           } else if (landSignal < 0.34) {
             const depth = Math.max(0, Math.min(1, (0.34 - landSignal) / 0.34));
@@ -2612,23 +2620,25 @@
             bumpVal = 24;
           } else {
             const elev = Math.min(1, (landSignal - 0.34) / 0.45);
-            let c = lushGreenCol.clone().lerp(forestCol, detailNoise * 0.55);
+            // 綠色深淺：低地亮綠、噪聲高處森林綠，整體明確是綠色大洲
+            let c = lightGreenCol.clone().lerp(lushGreenCol, Math.min(1, detailNoise * 1.15));
+            c.lerp(forestCol, Math.max(0, detailNoise - 0.45) * 0.9);
 
-            if (absLat < 14) {
-              c.lerp(forestCol, 0.45);
+            if (absLat < 16) {
+              // 熱帶雨林帶：較深的綠
+              c.lerp(forestCol, 0.38);
             }
-            if (absLat >= 15 && absLat <= 34 && detailNoise > 0.44) {
-              const arid = Math.min(1, (detailNoise - 0.44) * 2.8);
-              c.lerp(savannaCol, 0.35).lerp(desertCol, arid * 0.92);
+            if (absLat > 52) {
+              // 高緯針葉林：偏深綠，仍是綠色（雪線由極區白色處理）
+              c.lerp(forestCol, Math.min(0.55, (absLat - 52) / 38));
             }
-            if (absLat > 55) {
-              c.lerp(new THREE.Color("#4d7c0f"), (absLat - 55) / 25);
+            if (elev > 0.62) {
+              // 高地僅輕微提亮成灰綠，不搶眼、不變灰色山地
+              c.lerp(highlandCol, Math.min(0.28, (elev - 0.62) * 0.75));
             }
-            if (elev > 0.52) {
-              c.lerp(mountainCol, Math.min(1, (elev - 0.52) * 2.1));
-            }
-            if (elev > 0.78) {
-              c.lerp(new THREE.Color("#f8fafc"), Math.min(1, (elev - 0.78) * 4.5));
+            if (elev > 0.88) {
+              // 極少數高峰雪頂
+              c.lerp(new THREE.Color("#f8fafc"), Math.min(0.65, (elev - 0.88) * 5.0));
             }
 
             r = c.r * 255; g = c.g * 255; b = c.b * 255;
@@ -2657,10 +2667,13 @@
       const ctx = canvas.getContext("2d");
       const img = ctx.createImageData(w, h);
 
+      // 天氣系統：三個熱帶氣旋都在開闊海面上——主颱風在西太平洋
+      // （東經 145 度、北緯 18 度，台灣東方海面），另有大西洋颶風與南印度洋氣旋。
+      // u = (經度+180)/360，v = (90-緯度)/180。
       const typhoons = [
-        { u: 0.84, v: 0.37, radius: 0.085, spin: 1 },
-        { u: 0.29, v: 0.39, radius: 0.075, spin: 1 },
-        { u: 0.68, v: 0.64, radius: 0.070, spin: -1 }
+        { u: 0.903, v: 0.400, radius: 0.052, spin: 1 },
+        { u: 0.347, v: 0.400, radius: 0.042, spin: 1 },
+        { u: 0.736, v: 0.600, radius: 0.042, spin: -1 }
       ];
 
       for (let y = 0; y < h; y++) {
@@ -2693,17 +2706,24 @@
               const eyeRadius = 0.13;
 
               if (normR < eyeRadius) {
-                alpha *= (normR / eyeRadius) * 0.25;
+                // 颱風眼：幾乎無雲，露出海面，與眼牆形成強烈對比
+                alpha = Math.min(alpha, 14);
               } else {
                 const spiralPhase = angle * 2.0 * tp.spin + Math.log(normR) * 7.5;
-                const armWave = 0.5 + 0.5 * Math.cos(spiralPhase);
+                // 螺旋雲臂高對比：臂上近乎純白實雲，臂間透出海面
+                const armWave = Math.pow(0.5 + 0.5 * Math.cos(spiralPhase), 1.6);
                 const fineTex = fbmNoise(nx * 8, nz * 8 + ny * 8, 3);
-                const eyeWallBoost = normR < 0.26 ? 1.0 : Math.pow(1 - normR, 0.65);
-                const typhoonAlpha = 248 * eyeWallBoost * (0.48 + 0.52 * armWave) * (0.75 + 0.35 * fineTex);
-                alpha = Math.max(alpha, Math.min(248, typhoonAlpha));
+                const eyeWallBoost = normR < 0.27 ? 1.0 : Math.pow(1 - normR, 0.55);
+                const typhoonAlpha = 255 * eyeWallBoost * (0.10 + 0.90 * armWave) * (0.82 + 0.28 * fineTex);
+                // 颱風範圍內壓低一般雲層，避免糊成一團看不出螺旋
+                alpha = Math.max(Math.min(255, typhoonAlpha), alpha * 0.22 * (1 - normR));
               }
             }
           }
+
+          // 極區減少雲量，讓南極雪原與北極冰帽不被雲層完全遮住
+          const polarFade = Math.max(0, (lat - 0.80) / 0.20);
+          alpha *= 1 - polarFade * 0.72;
 
           const idx = (y * w + x) * 4;
           img.data[idx] = 250;
@@ -4251,7 +4271,8 @@
             })
           );
           pGroup.add(cloudMesh);
-          animatedProps.push({ mesh: cloudMesh, rotSpeed: 0.22 });
+          // 雲層與地表同速自轉：颱風固定在太平洋海面上，不會漂移登陸
+          animatedProps.push({ mesh: cloudMesh, rotSpeed: 0.18 });
 
           const moonPivot = new THREE.Group();
           const moonTex = createCrateredBodyTextures("#cbd5e1", "#64748b", false);
