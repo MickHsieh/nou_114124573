@@ -1403,7 +1403,7 @@
             <select class="editor-select" id="ed-p-building">
               <option value="mercury">☿ 水星（灰岩隕石坑）</option>
               <option value="venus">♀ 金星（金黃濃厚雲層）</option>
-              <option value="earth">🌍 地球（藍海綠陸＋月球）</option>
+              <option value="earth">🌍 地球（藍色彈珠寫實風＋月球）</option>
               <option value="mars">♂ 火星（赤紅沙漠＋極冠）</option>
               <option value="jupiter">♃ 木星（條紋巨星＋大紅斑）</option>
               <option value="saturn">♄ 土星（經典光環行星）</option>
@@ -2493,6 +2493,37 @@
       return new THREE.CanvasTexture(canvas);
     }
 
+    // 經緯度值噪聲場：水平方向環繞無縫、等向的雲團/地表細節，
+    // 避免 fbm 圓柱座標造成的斜紋；格點預先產生，逐像素成本低。
+    function createValueNoiseField(seed) {
+      let state = seed >>> 0;
+      const rand = () => {
+        state = (state * 1664525 + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+      const octaves = [[12, 6, 0.40], [24, 12, 0.35], [48, 24, 0.25]]
+        .map(([cx, cy, amp]) => {
+          const grid = new Float32Array(cx * (cy + 1));
+          for (let i = 0; i < grid.length; i++) grid[i] = rand();
+          return { cx, cy, amp, grid };
+        });
+      return function noiseField(u, v) {
+        let sum = 0;
+        for (let o = 0; o < octaves.length; o++) {
+          const { cx, cy, amp, grid } = octaves[o];
+          const gx = u * cx, gy = Math.max(0, Math.min(cy - 0.001, v * cy));
+          const ix = Math.floor(gx), iy = Math.floor(gy);
+          let fx = gx - ix, fy = gy - iy;
+          fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+          const x0 = ((ix % cx) + cx) % cx, x1 = (x0 + 1) % cx;
+          const a = grid[iy * cx + x0], b = grid[iy * cx + x1];
+          const c = grid[(iy + 1) * cx + x0], d = grid[(iy + 1) * cx + x1];
+          sum += amp * ((a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy);
+        }
+        return sum; // 約 0..1，平均 0.5
+      };
+    }
+
     function createEarthTextures(oceanHex, landHex) {
       const w = 1024, h = 512;
       const colCanvas = document.createElement("canvas");
@@ -2549,12 +2580,20 @@
       drawContinentPoly([[120.2, 22.2], [121.8, 22.5], [121.6, 25.1], [120.3, 24.5]]);
       drawContinentPoly([[96, 5], [105, -5], [116, -8], [114, 4], [108, 2], [100, 0]]);
       drawContinentPoly([[121, 7], [125, 13], [122, 18], [120, 14]]);
+      // 非洲（藍色彈珠構圖主角：西非凸出、幾內亞灣凹入、非洲之角、南部收尖）
       drawContinentPoly([
-        [-17, 15], [-13, 28], [-6, 35], [10, 37], [25, 32], [33, 30],
-        [43, 12], [51, 11], [41, -3], [40, -16], [34, -26], [26, -34],
-        [18, -34], [13, -16], [9, 4], [2, 6], [-8, 5]
+        [-17, 15], [-16, 21], [-13, 28], [-9, 32], [-6, 35], [0, 36], [10, 37],
+        [11, 34], [20, 32], [25, 32], [30, 31], [33, 28], [35, 24], [38, 20],
+        [40, 15], [43, 12], [48, 11], [51, 12], [51, 10], [48, 5], [42, -1],
+        [40, -8], [40, -15], [37, -20], [35, -24], [33, -27], [28, -33],
+        [20, -35], [17, -32], [15, -27], [13, -18], [12, -10], [9, -1],
+        [9, 4], [4, 6], [-2, 5], [-8, 5], [-13, 8], [-17, 12]
       ]);
-      drawContinentPoly([[44, -25], [47, -25], [50, -14], [47, -15]]);
+      // 馬達加斯加（與非洲大陸分離的長島，參考圖清晰可見）
+      drawContinentPoly([
+        [44, -16], [47, -13], [50, -14], [50, -18], [48, -22], [47, -25],
+        [45, -25], [44, -22], [43, -18]
+      ]);
       drawContinentPoly([
         [114, -22], [122, -16], [132, -12], [142, -11], [150, -22],
         [153, -29], [147, -38], [136, -35], [128, -32], [116, -34], [113, -26]
@@ -2565,19 +2604,48 @@
         [80, -68], [140, -67], [180, -74], [180, -90], [-180, -90]
       ]);
 
+      const coastField = createValueNoiseField(20261212);
+      const detailField = createValueNoiseField(19721207);
       const maskData = maskCtx.getImageData(0, 0, w, h).data;
       const colImg = colCtx.createImageData(w, h);
       const bumpImg = bumpCtx.createImageData(w, h);
 
-      const deepOceanCol = new THREE.Color(oceanHex || "#0b2569");
-      const midOceanCol = deepOceanCol.clone().lerp(new THREE.Color("#1d4ed8"), 0.55);
-      const shelfCol = new THREE.Color("#0ea5e9");
-      // 五大洲以綠色系為主：亮綠/草原綠/森林綠的自然深淺變化，
-      // 不再用沙漠橙與山地灰大面積覆蓋，避免陸地看起來不是綠色。
-      const lushGreenCol = new THREE.Color(landHex || "#22c55e");
-      const lightGreenCol = lushGreenCol.clone().lerp(new THREE.Color("#86efac"), 0.45);
-      const forestCol = lushGreenCol.clone().lerp(new THREE.Color("#14532d"), 0.62);
-      const highlandCol = lushGreenCol.clone().lerp(new THREE.Color("#a7c4a0"), 0.35);
+      // 藍色彈珠（Apollo 17 Blue Marble）寫實色調：深藍海洋佔大部分，
+      // 陸地依緯度與乾旱地區分色——撒哈拉/阿拉伯/澳洲內陸 tan 淺棕、
+      // 熱帶雨林深綠、溫帶橄欖綠棕、高緯苔原棕灰，取代卡通亮綠。
+      const deepOceanCol = new THREE.Color(oceanHex || "#1d4ed8")
+        .lerp(new THREE.Color("#061a3a"), 0.7);
+      const midOceanCol = deepOceanCol.clone().lerp(new THREE.Color("#123f6e"), 0.62);
+      const shelfCol = new THREE.Color("#2c6ea8");
+      const rainforestCol = new THREE.Color("#1d4a30");
+      const savannaCol = new THREE.Color("#6a7048");
+      const temperateCol = new THREE.Color("#55663f");
+      const borealCol = new THREE.Color("#2e4a36");
+      const tundraCol = new THREE.Color("#675e45");
+      const desertCol = new THREE.Color("#c0a173");
+      const desertLightCol = new THREE.Color("#dbc096");
+      const mountainCol = new THREE.Color("#5f5347");
+      // 編輯模式自訂 accentColor（非預設綠）時，陸地色系整體朝自訂色偏移
+      const customLandCol = (landHex && landHex.toLowerCase() !== "#22c55e")
+        ? new THREE.Color(landHex) : null;
+      // 主要乾旱帶（經緯度範圍，邊緣平滑過渡）：撒哈拉、阿拉伯、澳洲內陸、
+      // 卡拉哈里、阿他加馬、美國西南、中亞、巴塔哥尼亞
+      const aridZones = [
+        [-17, 36, 14, 33, 1.25], [34, 60, 12, 33, 1.2], [112, 142, -29, -17],
+        [11, 29, -31, -17], [-73, -64, -31, -14], [-119, -101, 24, 41],
+        [44, 92, 34, 49], [-73, -64, -51, -37]
+      ];
+      function aridityAt(lonDeg, latDeg) {
+        let a = 0;
+        for (let i = 0; i < aridZones.length; i++) {
+          const z = aridZones[i];
+          const dx = Math.min(lonDeg - z[0], z[1] - lonDeg) / 15;
+          const dy = Math.min(latDeg - z[2], z[3] - latDeg) / 10;
+          const m = Math.max(0, Math.min(1, Math.min(dx, dy))) * (z[4] || 1);
+          if (m > a) a = m;
+        }
+        return a;
+      }
 
       for (let y = 0; y < h; y++) {
         const latDeg = 90 - (y / h) * 180;
@@ -2588,8 +2656,8 @@
           const nz = Math.sin(lon) * 3.0 + 4.1;
           const ny = (y / h) * 6.0;
 
-          const coastNoise = fbmNoise(nx * 2.4, nz * 2.4 + ny * 2.2, 5);
-          const detailNoise = fbmNoise(nx * 5.2, nz * 5.2 + ny * 4.8, 4);
+          const coastNoise = coastField(x / w, y / h);
+          const detailNoise = detailField((x / w * 2 + 0.37) % 1, Math.min(1, y / h * 1.6));
 
           const idx = (y * w + x) * 4;
           const baseMask = maskData[idx] / 255;
@@ -2600,7 +2668,7 @@
 
           // 南極洲整片雪原（約南緯 62 度以南）＋北極明顯冰帽（約北緯 73 度以北，
           // 邊緣以噪聲做不規則海岸）＋格陵蘭冰原；白色帶輕微明暗避免死白。
-          const isAntarcticSnow = latDeg < -62 + (coastNoise - 0.5) * 5;
+          const isAntarcticSnow = latDeg < -63 + (coastNoise - 0.5) * 5;
           const isArcticSnow = latDeg > 73 + (coastNoise - 0.5) * 6;
           const isGreenlandIce = baseMask > 0.5 && lonDeg > -60 && lonDeg < -18 && latDeg > 59;
           if (isAntarcticSnow || isArcticSnow || isGreenlandIce) {
@@ -2615,31 +2683,40 @@
             } else {
               c = midOceanCol.clone().lerp(deepOceanCol, Math.min(1, (depth - 0.14) / 0.55));
             }
-            c.offsetHSL(0, 0, (detailNoise - 0.5) * 0.03);
+            c.multiplyScalar(0.97 + detailNoise * 0.06);
             r = c.r * 255; g = c.g * 255; b = c.b * 255;
             bumpVal = 24;
           } else {
-            const elev = Math.min(1, (landSignal - 0.34) / 0.45);
-            // 綠色深淺：低地亮綠、噪聲高處森林綠，整體明確是綠色大洲
-            let c = lightGreenCol.clone().lerp(lushGreenCol, Math.min(1, detailNoise * 1.15));
-            c.lerp(forestCol, Math.max(0, detailNoise - 0.45) * 0.9);
-
-            if (absLat < 16) {
-              // 熱帶雨林帶：較深的綠
-              c.lerp(forestCol, 0.38);
+            const elev = Math.max(0, Math.min(1, (landSignal - 0.58) / 0.42));
+            // 緯度生物群系基底：雨林深綠 → 莽原橄欖 → 溫帶綠棕 → 針葉林 → 苔原棕灰，
+            // 以噪聲擾動緯度邊界，避免色帶太整齊
+            const bioLat = absLat + (detailNoise - 0.5) * 14;
+            let c;
+            if (bioLat < 13) c = rainforestCol.clone();
+            else if (bioLat < 26) c = rainforestCol.clone()
+              .lerp(savannaCol, (bioLat - 13) / 13);
+            else if (bioLat < 44) c = savannaCol.clone()
+              .lerp(temperateCol, (bioLat - 26) / 18);
+            else if (bioLat < 60) c = temperateCol.clone()
+              .lerp(borealCol, (bioLat - 44) / 16);
+            else c = borealCol.clone()
+              .lerp(tundraCol, Math.min(1, (bioLat - 60) / 14));
+            // 乾旱帶覆蓋：撒哈拉等沙漠 tan 淺棕，噪聲造成深淺斑駁
+            const arid = aridityAt(lonDeg, latDeg);
+            if (arid > 0) {
+              const dc = desertCol.clone()
+                .lerp(desertLightCol, Math.max(0, detailNoise - 0.35) * 1.2);
+              c.lerp(dc, Math.min(1, arid * (0.62 + detailNoise * 0.55)));
             }
-            if (absLat > 52) {
-              // 高緯針葉林：偏深綠，仍是綠色（雪線由極區白色處理）
-              c.lerp(forestCol, Math.min(0.55, (absLat - 52) / 38));
+            // 地形明暗：低地略深、高地灰棕（寫實山地，不整片變灰）
+            c.multiplyScalar(0.94 + detailNoise * 0.12);
+            if (elev > 0.66) {
+              c.lerp(mountainCol, Math.min(0.24, (elev - 0.66) * 0.7));
             }
-            if (elev > 0.62) {
-              // 高地僅輕微提亮成灰綠，不搶眼、不變灰色山地
-              c.lerp(highlandCol, Math.min(0.28, (elev - 0.62) * 0.75));
+            if (elev > 0.94) {
+              c.lerp(new THREE.Color("#eef2f5"), Math.min(0.45, (elev - 0.94) * 6.0));
             }
-            if (elev > 0.88) {
-              // 極少數高峰雪頂
-              c.lerp(new THREE.Color("#f8fafc"), Math.min(0.65, (elev - 0.88) * 5.0));
-            }
+            if (customLandCol) c.lerp(customLandCol, 0.35);
 
             r = c.r * 255; g = c.g * 255; b = c.b * 255;
             bumpVal = Math.min(255, Math.floor(105 + elev * 150));
@@ -2670,10 +2747,17 @@
       // 天氣系統：三個熱帶氣旋都在開闊海面上——主颱風在西太平洋
       // （東經 145 度、北緯 18 度，台灣東方海面），另有大西洋颶風與南印度洋氣旋。
       // u = (經度+180)/360，v = (90-緯度)/180。
+      // 藍色彈珠式雲系：多個海洋氣旋渦旋——西太平洋主颱風（東經145度北緯18度）、
+      // 大西洋颶風、南印度洋氣旋、南冰洋三個大型螺旋（南半球反向旋轉）、北太平洋低壓。
+      const cloudField = createValueNoiseField(19681224);
       const typhoons = [
         { u: 0.903, v: 0.400, radius: 0.052, spin: 1 },
         { u: 0.347, v: 0.400, radius: 0.042, spin: 1 },
-        { u: 0.736, v: 0.600, radius: 0.042, spin: -1 }
+        { u: 0.736, v: 0.600, radius: 0.042, spin: -1 },
+        { u: 0.667, v: 0.783, radius: 0.056, spin: -1 },
+        { u: 0.417, v: 0.794, radius: 0.050, spin: -1 },
+        { u: 0.083, v: 0.772, radius: 0.047, spin: -1 },
+        { u: 0.958, v: 0.306, radius: 0.046, spin: 1 }
       ];
 
       for (let y = 0; y < h; y++) {
@@ -2686,11 +2770,18 @@
           const nz = Math.sin(lon) * 3.2 + 8.5;
           const ny = v * 6.5;
 
-          const warp = fbmNoise(nx * 1.4, ny * 1.4, 3) * 1.45;
-          const swirl = fbmNoise(nx * 1.8 + warp, nz * 1.8 + ny * 1.3, 5);
-          const beltBoost = Math.sin(lat * Math.PI * 3.2) * 0.05;
-          let cloudDensity = swirl + beltBoost;
-          let alpha = cloudDensity > 0.54 ? Math.min(215, (cloudDensity - 0.54) * 640) : 0;
+          const warp = (cloudField((u + 0.61) % 1, v) - 0.5) * 0.14;
+          const swirl = cloudField((u * 2 + warp + 1) % 1, Math.max(0, Math.min(1, v * 1.5 + warp * 0.6)));
+          // 雲帶結構：赤道輻合帶＋南北緯40-60度風暴帶（南冰洋環繞雲帶最強），
+          // 副熱帶高壓帶雲量較少——如參考圖海洋上空大面積渦旋雲系
+          const latDegC = 90 - v * 180;
+          const lonDegC = u * 360 - 180;
+          const belt = 0.10 * Math.exp(-Math.pow(latDegC / 11, 2))
+            + 0.13 * Math.exp(-Math.pow((Math.abs(latDegC) - 52) / 13, 2))
+            - 0.05 * Math.exp(-Math.pow((Math.abs(latDegC) - 27) / 9, 2));
+          let cloudDensity = swirl + belt;
+          let alpha = cloudDensity > 0.42
+            ? Math.min(245, (cloudDensity - 0.42) * 780) : 0;
 
           for (let t = 0; t < typhoons.length; t++) {
             const tp = typhoons[t];
@@ -2706,24 +2797,35 @@
               const eyeRadius = 0.13;
 
               if (normR < eyeRadius) {
-                // 颱風眼：幾乎無雲，露出海面，與眼牆形成強烈對比
-                alpha = Math.min(alpha, 14);
+                // 颱風眼：雲量低，露出海面，與眼牆形成對比
+                alpha = Math.min(alpha, 30);
               } else {
-                const spiralPhase = angle * 2.0 * tp.spin + Math.log(normR) * 7.5;
-                // 螺旋雲臂高對比：臂上近乎純白實雲，臂間透出海面
-                const armWave = Math.pow(0.5 + 0.5 * Math.cos(spiralPhase), 1.6);
-                const fineTex = fbmNoise(nx * 8, nz * 8 + ny * 8, 3);
-                const eyeWallBoost = normR < 0.27 ? 1.0 : Math.pow(1 - normR, 0.55);
-                const typhoonAlpha = 255 * eyeWallBoost * (0.10 + 0.90 * armWave) * (0.82 + 0.28 * fineTex);
-                // 颱風範圍內壓低一般雲層，避免糊成一團看不出螺旋
-                alpha = Math.max(Math.min(255, typhoonAlpha), alpha * 0.22 * (1 - normR));
+                const spiralPhase = angle * 2.0 * tp.spin + Math.log(normR) * 6.0
+                  + (cloudField((u + 0.21) % 1, v) - 0.5) * 2.4;
+                // 螺旋雲臂與周圍雲系融合：臂上白雲、臂間保留部分雲層，
+                // 避免變成與背景脫節的深色圓盤
+                const armWave = Math.pow(0.5 + 0.5 * Math.cos(spiralPhase), 1.25);
+                const fineTex = cloudField((u + 0.53) % 1, v);
+                const eyeWallBoost = normR < 0.27 ? 1.0 : Math.pow(1 - normR, 0.5);
+                const typhoonAlpha = 252 * eyeWallBoost * (0.34 + 0.66 * armWave)
+                  * (0.78 + 0.4 * fineTex);
+                alpha = Math.max(Math.min(252, typhoonAlpha), alpha * 0.85 + 36 * (1 - normR));
               }
             }
           }
 
-          // 極區減少雲量，讓南極雪原與北極冰帽不被雲層完全遮住
-          const polarFade = Math.max(0, (lat - 0.80) / 0.20);
-          alpha *= 1 - polarFade * 0.72;
+          // 乾旱陸地上空雲量少（撒哈拉/阿拉伯/澳洲內陸如參考圖晴空 tan 色）
+          const aridSkyBox = (lo, hi, la, lb) => Math.max(0, Math.min(1,
+            Math.min((lonDegC - lo) / 14, (hi - lonDegC) / 14,
+                     (latDegC - la) / 9, (lb - latDegC) / 9)));
+          const aridSky = 1 - 0.55 * Math.max(
+            aridSkyBox(-17, 36, 14, 33), aridSkyBox(34, 60, 12, 33),
+            aridSkyBox(112, 142, -29, -17));
+          alpha *= aridSky;
+          // 極區略減雲量：南極雪原仍亮白可見（雲白與雪白相融如參考圖），
+          // 北極冰帽不被完全遮住
+          const polarFade = Math.max(0, (lat - 0.82) / 0.18);
+          alpha *= 1 - polarFade * 0.45;
 
           const idx = (y * w + x) * 4;
           img.data[idx] = 250;
@@ -4248,7 +4350,8 @@
           );
           pGroup.add(createAtmosphereRim(radius, proj.accentColor || "#38bdf8", 0.26));
         } else {
-          // 預設地球外觀（藍海綠陸＋動態雲層＋環繞月球）
+          // 預設地球外觀（藍色彈珠寫實風：深藍海洋、寫實陸地色調、
+          // 南極白雪、渦旋雲系＋環繞月球）
           radius = 0.96;
           const tex = createEarthTextures(proj.baseColor || "#1d4ed8", proj.accentColor || "#22c55e");
           mesh = new THREE.Mesh(
@@ -4266,10 +4369,14 @@
             new THREE.MeshStandardMaterial({
               map: createEarthCloudTexture(),
               transparent: true,
-              opacity: 0.85,
+              opacity: 0.92,
               depthWrite: false
             })
           );
+          // 初始朝向：地表與雲層同步偏移 rotation.y，讓非洲/馬達加斯加/
+          // 南極洲在載入初期朝向相機，接近藍色彈珠參考圖構圖；之後正常自轉。
+          mesh.rotation.y = -1.85;
+          cloudMesh.rotation.y = -1.85;
           pGroup.add(cloudMesh);
           // 雲層與地表同速自轉：颱風固定在太平洋海面上，不會漂移登陸
           animatedProps.push({ mesh: cloudMesh, rotSpeed: 0.18 });
